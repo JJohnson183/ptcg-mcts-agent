@@ -1,4 +1,4 @@
-# test_engine.py
+# test_cg_engine.py
 # Tests for the Kaggle engine (cg/) itself: the facts our wrapper is built on.
 #
 # What we test:
@@ -31,10 +31,12 @@ def play_out(obs):
     return obs
 
 
+# Every test here starts a game; a second battle_finish kills the process, so tests with no game go in another file
 @pytest.fixture(autouse=True)
 def finish_battle():
     """Free the engine's one global game after every test, even a failed one."""
-    yield
+
+    yield # Wait for the test to run
     battle_finish()
 
 
