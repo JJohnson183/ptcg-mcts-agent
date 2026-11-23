@@ -1,0 +1,4 @@
+.venv/
+cg/
+results/
+__pycache__/
