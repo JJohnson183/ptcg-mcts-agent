@@ -23,7 +23,7 @@ This is a temperary layout to follow, the folders are created when their first f
 
 | Path | What |
 |---|---|
-| `ptcg/engine.py` | `safe`, `play_game` |
+| `ptcg/engine.py` | `SafeAgent`, `play_game` |
 | `ptcg/dealer.py` | `make_guess` (hidden-card guesses) |
 | `ptcg/evaluation.py` | `evaluate` (board score) |
 | `ptcg/heuristic.py` | `score_options`, heuristic agent |
