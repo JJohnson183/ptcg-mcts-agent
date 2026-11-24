@@ -6,22 +6,10 @@
 #   - battle_select: a non-int answer is refused, an out-of-range answer is refused but the game survives
 #   - a full random-vs-random game runs to a result
 
-import random
-from pathlib import Path
-
 import pytest
 
 from cg.game import battle_finish, battle_select, battle_start
-
-# Sample 60-card deck, one card ID per line
-DECK = [int(x) for x in (Path(__file__).parent.parent / "decks" / "sample.csv").read_text().split()]
-BAD_CARD_ID = 999999
-
-
-def random_agent(obs):
-    """Pick random moves from the engine's list (play a card, attack, end turn...), as many as allowed, no repeats."""
-    select = obs["select"]
-    return random.sample(range(len(select["option"])), select["maxCount"])
+from tests.fakes import BAD_CARD_ID, DECK, random_agent
 
 
 def play_out(obs):
