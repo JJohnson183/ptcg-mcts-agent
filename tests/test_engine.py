@@ -7,10 +7,11 @@
 #     the deck pick passes through, fallbacks are counted, an always-wrong bot finishes a real game
 #   - play_game: random games finish in both seat orders, agents and decks sit in the chosen seats,
 #     a bad deck raises
+#   - lookup tables: a card ID gives the right card, a card's attack ID gives the right attack
 
 import pytest
 
-from ptcg.engine import SafeAgent, play_game
+from ptcg.engine import ATTACKS_BY_ID, CARDS_BY_ID, SafeAgent, play_game
 from tests.fakes import BAD_CARD_ID, DECK, random_agent
 
 # A fake obs with 3 options (numbered 0 to 2) where the bot must pick 1 or 2 of them
@@ -119,3 +120,18 @@ class TestPlayGame:
         bad_deck = [BAD_CARD_ID] + DECK[1:]
         with pytest.raises(ValueError, match=f"seat {a_seat}"):
             play_game(random_agent, random_agent, bad_deck, DECK, a_is_player0)
+
+
+#========== lookup tables ==========#
+
+class TestLookupTables:
+    # Checked against the download's EN Card Data.csv, not the engine, so the table is tied to a real card
+    def test_card_id_gives_right_card(self):
+        """Verify that looking up a card ID returns that card."""
+        assert CARDS_BY_ID[1158].name == "Maximum Belt"  # 1158 is the sample deck's first card
+
+    # A card lists its attacks by ID, so this is how bots will read an attack
+    def test_card_attack_id_gives_right_attack(self):
+        """Verify that a card's attack ID looks up that card's attack."""
+        first_attack_id = CARDS_BY_ID[722].attacks[0]  # 722 is Snover, a Pokémon in the sample deck
+        assert ATTACKS_BY_ID[first_attack_id].name == "Beat"  # Snover's first move in EN Card Data.csv

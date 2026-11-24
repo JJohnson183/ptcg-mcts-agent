@@ -2,7 +2,14 @@
 
 from typing import Callable
 
+from cg.api import Attack, CardData, all_attack, all_card_data
 from cg.game import battle_finish, battle_select, battle_start
+
+#===================== Lookup tables ====================#
+
+# Built once at import: a card or attack ID gives its full details (name, HP, damage, cost...)
+CARDS_BY_ID: dict[int, CardData] = {card.cardId: card for card in all_card_data()}
+ATTACKS_BY_ID: dict[int, Attack] = {attack.attackId: attack for attack in all_attack()}
 
 #===================== SafeAgent ====================#
 
