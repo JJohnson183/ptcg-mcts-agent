@@ -3,7 +3,7 @@
 #
 # What we test:
 #   - make_guess: the engine's search accepts the guess at every decision, each list matches its hidden zone's size,
-#     a face-down opponent Active and the opponent's setup deck get a Basic Pokémon
+#     a face-down opponent Active and both setup decks get a Basic Pokémon
 #
 # What we skip:
 #   - how close the guess is to the real cards: the placeholder fills energy on purpose
@@ -76,9 +76,10 @@ class TestMakeGuess:
             assert len(active) == 1
             assert CARDS_BY_ID[active[0]].basic
 
-    # The engine refuses an opponent setup deck with no Basic Pokémon
-    def test_setup_deck_has_basic_pokemon(self):
-        """Verify that the opponent's guessed deck holds a Basic Pokémon at every setup decision."""
+    # The engine can't deal a setup hand from a deck with no Basic Pokémon, for either player
+    def test_setup_decks_have_basic_pokemon(self):
+        """Verify that both guessed decks hold a Basic Pokémon at every setup decision."""
         for obs, guess in guess_at_each_decision():
             if obs["current"]["turn"] == 0:
+                assert any(CARDS_BY_ID[i].basic for i in guess["your_deck"])
                 assert any(CARDS_BY_ID[i].basic for i in guess["opponent_deck"])

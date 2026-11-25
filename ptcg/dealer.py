@@ -17,15 +17,17 @@ def make_guess(obs: dict, my_deck: list[int], opp_lists: list[list[int]], mode: 
     me = state["players"][state["yourIndex"]]
     opp = state["players"][1 - state["yourIndex"]]
 
-    # 2) Opponent's deck needs one Basic Pokémon during setup, and a face-down Active must be a Pokémon
+    # 2) Both decks need one Basic Pokémon during setup, and a face-down Active must be a Pokémon
     opp_active_face_down = len(opp["active"]) > 0 and opp["active"][0] is None
+    your_deck = [ENERGY_ID] * me["deckCount"] # Fill our deck with Energy cards
     opp_deck = [ENERGY_ID] * opp["deckCount"] # Fill the opponent's deck with Energy cards
-    if opp_deck:
-        opp_deck[0] = BASIC_POKEMON_ID
+    for deck in (your_deck, opp_deck):
+        if deck:
+            deck[0] = BASIC_POKEMON_ID
 
     # 3) Fill every other hidden card with energy, each list sized to match the real game
     return {
-        "your_deck": [ENERGY_ID] * me["deckCount"],
+        "your_deck": your_deck,
         "your_prize": [ENERGY_ID] * len(me["prize"]),
         "opponent_deck": opp_deck,
         "opponent_prize": [ENERGY_ID] * len(opp["prize"]),
