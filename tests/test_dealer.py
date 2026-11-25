@@ -10,11 +10,12 @@
 
 import pytest
 
+from agents.random_agent import random_agent
 from cg.api import search_begin, search_end, to_observation_class
 from cg.game import battle_finish, battle_select, battle_start
 from ptcg.dealer import make_guess
 from ptcg.engine import CARDS_BY_ID
-from tests.fakes import DECK, random_agent
+from tests.fakes import DECK
 
 
 def guess_at_each_decision():

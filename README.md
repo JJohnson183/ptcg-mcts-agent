@@ -31,7 +31,7 @@ This is a temperary layout to follow, the folders are created when their first f
 | `ptcg/mcts.py` | MCTS agent |
 | `ptcg/decks.py` | `load_deck` |
 | `decks/` | deck lists, one card ID per line |
-| `opponents/` | official and starter bots |
+| `agents/` | ready-made bots to play against |
 | `experiments/` | harness, results, plots |
 | `tests/` | checks |
 | `setup/` | environment setup |

@@ -11,8 +11,9 @@
 
 import pytest
 
+from agents.random_agent import random_agent
 from ptcg.engine import ATTACKS_BY_ID, CARDS_BY_ID, SafeAgent, play_game
-from tests.fakes import BAD_CARD_ID, DECK, random_agent
+from tests.fakes import BAD_CARD_ID, DECK
 
 # A fake obs with 3 options (numbered 0 to 2) where the bot must pick 1 or 2 of them
 OBS = {"select": {"option": [{}, {}, {}], "minCount": 1, "maxCount": 2}}

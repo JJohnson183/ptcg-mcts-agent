@@ -9,7 +9,8 @@
 import pytest
 
 from cg.game import battle_finish, battle_select, battle_start
-from tests.fakes import BAD_CARD_ID, DECK, random_agent
+from agents.random_agent import random_agent
+from tests.fakes import BAD_CARD_ID, DECK
 
 
 def play_out(obs):
