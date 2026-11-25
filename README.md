@@ -11,6 +11,12 @@ Needs Python 3.10 or newer (tested on 3.13).
 3. Activate it: `.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on Mac or Linux.
 4. From the repo root, check it works: `pytest` runs the tests.
 
+## Tests and experiments
+Run both from the repo root, so `import cg` finds the engine folder.
+- **Tests:** `pytest`. Pass/fail checks live in `tests/`.
+- **Experiments:** `python -m experiments.<script name>` (the file name without `.py`). These print numbers instead of passing or failing, since results change with the machine and with random games.
+- Files a script writes go in `results/`, which is not committed.
+
 ## Dependencies
 - Packages are pinned to exact versions in `requirements.txt` so everyone runs the same ones.
 - **No `kaggle-environments` package.**
@@ -19,20 +25,15 @@ Needs Python 3.10 or newer (tested on 3.13).
 - We only need it once, at the end, to play one game through Kaggle's official game runner (`env.run`) as a final check. That game runs in a Kaggle notebook, which already has it.
 
 ## Layout
-This is a temperary layout to follow, the folders are created when their first file is made
+Folders appear when their first file is added.
 
-| Path | What |
+| Folder | What goes in it |
 |---|---|
-| `ptcg/engine.py` | `SafeAgent`, `play_game` |
-| `ptcg/dealer.py` | `make_guess` (hidden-card guesses) |
-| `ptcg/evaluation.py` | `evaluate` (board score) |
-| `ptcg/heuristic.py` | `score_options`, heuristic agent |
-| `ptcg/planner.py` | turn planner agent |
-| `ptcg/mcts.py` | MCTS agent |
-| `ptcg/decks.py` | `load_deck` |
-| `decks/` | deck lists, one card ID per line |
-| `agents/` | ready-made bots to play against |
-| `experiments/` | harness, results, plots |
-| `tests/` | checks |
-| `setup/` | environment setup |
-| `cg/` | Kaggle engine download, not committed |
+| `ptcg/` | Shared code that agents and experiments import: engine helpers, hidden-card guessing, board scoring, search |
+| `agents/` | Complete bots: each takes the engine's observation and returns the indexes of the options it picks |
+| `decks/` | Deck lists, one card ID per line, 60 lines |
+| `experiments/` | Scripts that measure the engine or compare agents and print the results |
+| `tests/` | pytest tests and their shared fakes |
+| `docs/decisions/` | One short file per settled decision: what was decided and why. Its README has the template |
+| `setup/` | Virtual environment setup |
+| `cg/` | The Kaggle engine download, not committed |
