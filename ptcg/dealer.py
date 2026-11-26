@@ -1,5 +1,6 @@
 """Hidden-card dealer: guesses every card the agent can't see, so the engine can search."""
 
+import math
 import random
 from collections import Counter
 
@@ -117,6 +118,22 @@ def fill_prize_slots(prize: list[dict | None], guessed: list[int]) -> list[int]:
     return filled
 
 #===================== Modes ====================#
+def chance_of_drawing(seen_counts: Counter, decklist: list[int]) -> float:
+    """Return the chance that drawing as many cards as were seen from decklist gives exactly the seen cards."""
+    # A higher chance means this list explains the opponent's seen cards better
+    # math.comb(n, k) counts the ways to pick k cards out of n, for example 2 of 3 Energy can be picked 3 ways
+
+    # 1) Ways to draw exactly the seen cards, picking each seen card's copies from its copies in the list
+    copies_in_list = Counter(decklist)
+    matching_draws = 1
+    for card_id, seen_copies in seen_counts.items():
+        # Picks for different cards pair up: 3 ways for the Energy and 2 for the Snover make 3 * 2 = 6 draws
+        matching_draws *= math.comb(copies_in_list[card_id], seen_copies)
+
+    # 2) Divide by every way to draw that many cards from the list, so the result is a chance from 0 to 1
+    cards_seen = sum(seen_counts.values())
+    all_draws = math.comb(len(decklist), cards_seen)
+    return matching_draws / all_draws
 
 # Stand-in cards for every hidden card, all energy except required Basics
 def placeholder_guess(obs: dict) -> dict:
@@ -144,30 +161,40 @@ def placeholder_guess(obs: dict) -> dict:
         "opponent_active": [BASIC_POKEMON_ID] if opp_active_face_down else [],
     }
 
-
 def infer_opponent_list(opp_lists: list[list[int]], seen: list[int]) -> list[int]:
     """Return the deck list that best explains the opponent's seen cards, for the "inferred" mode."""
     # 1) Count the seen cards once, to compare against each list
     seen_counts = Counter(seen)
 
     # 2) Check each list in order for the seen cards it can't explain
+    likeliest_list = None
+    likeliest_score = -1.0
     closest_list = opp_lists[0]
     closest_missing = None
     for decklist in opp_lists:
         # Example: seen [1, 1, 4] against the list [1, 4, 5] gives missing [1]
         missing = list((seen_counts - Counter(decklist)).elements())
 
-        # 2.1) A list that explains every seen card wins straight away
-        if not missing:
-            return decklist
+        # 2.1) A list missing some seen cards is kept only if it misses fewer than the closest so far
+        if missing:
+            is_closer = closest_missing is None or len(missing) < len(closest_missing)
+            if is_closer:
+                closest_list = decklist
+                closest_missing = missing
+            continue
 
-        # 2.2) Otherwise keep it as the closest if it misses fewer seen cards than the closest so far
-        is_closer = closest_missing is None or len(missing) < len(closest_missing)
-        if is_closer:
-            closest_list = decklist
-            closest_missing = missing
+        # 2.2) A list explaining every seen card is scored by how likely a random draw from it gives exactly those cards
+        # Example: 30 seen Water Energy are likelier from a list with 40 of them than one with 35
+        score = chance_of_drawing(seen_counts, decklist)
+        if score > likeliest_score:
+            likeliest_list = decklist
+            likeliest_score = score
 
-    # 3) No list explains them all, so take the closest one and add the seen cards it lacks
+    # 3) The likeliest list that explains every seen card wins, and ties go to the first
+    if likeliest_list is not None:
+        return likeliest_list
+
+    # 4) No list explains them all, so take the closest one and add the seen cards it lacks
     return closest_list + closest_missing
 
 #===================== Guess ====================#
