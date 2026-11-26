@@ -144,15 +144,41 @@ def placeholder_guess(obs: dict) -> dict:
         "opponent_active": [BASIC_POKEMON_ID] if opp_active_face_down else [],
     }
 
-#===================== Guess ====================#
 
+def infer_opponent_list(opp_lists: list[list[int]], seen: list[int]) -> list[int]:
+    """Return the deck list that best explains the opponent's seen cards, for the "inferred" mode."""
+    # 1) Count the seen cards once, to compare against each list
+    seen_counts = Counter(seen)
+
+    # 2) Check each list in order for the seen cards it can't explain
+    closest_list = opp_lists[0]
+    closest_missing = None
+    for decklist in opp_lists:
+        # Example: seen [1, 1, 4] against the list [1, 4, 5] gives missing [1]
+        missing = list((seen_counts - Counter(decklist)).elements())
+
+        # 2.1) A list that explains every seen card wins straight away
+        if not missing:
+            return decklist
+
+        # 2.2) Otherwise keep it as the closest if it misses fewer seen cards than the closest so far
+        is_closer = closest_missing is None or len(missing) < len(closest_missing)
+        if is_closer:
+            closest_list = decklist
+            closest_missing = missing
+
+    # 3) No list explains them all, so take the closest one and add the seen cards it lacks
+    return closest_list + closest_missing
+
+#===================== Guess ====================#
+# known: pass in the opponent's real deck list, inferred: pick the list that best explains their seen cards, placeholder: fill every hidden card with stand-ins
 def make_guess(obs: dict, my_deck: list[int], opp_lists: list[list[int]], mode: str = "known") -> dict:
     """Return a guess for every hidden card in the game, so the engine can search."""
     # 1) The placeholder mode uses stand-in cards instead of real ones
     if mode == "placeholder":
         return placeholder_guess(obs)
 
-    # 2) Get both players' states, what each has face up, and the opponent's deck list
+    # 2) Get both players' states and what each has face up
     state = obs["current"]
     me_idx = state["yourIndex"]
     opp_idx = 1 - me_idx
@@ -160,26 +186,33 @@ def make_guess(obs: dict, my_deck: list[int], opp_lists: list[list[int]], mode: 
     opp = state["players"][opp_idx]
     our_seen = seen_cards(obs, me_idx)
     opp_seen = seen_cards(obs, opp_idx)
-    opp_list = opp_lists[0]
 
-    # 3) A face-down opponent Active must be a Basic, so pick it first and take it out of the cards left to split
+    # 3) The opponent's deck list: given outright when known, or picked to fit their seen cards when inferred
+    if mode == "known":
+        opp_list = opp_lists[0]
+    elif mode == "inferred":
+        opp_list = infer_opponent_list(opp_lists, opp_seen)
+    else:
+        raise ValueError(f"unknown mode {mode!r}, expected 'known', 'inferred' or 'placeholder'")
+
+    # 4) A face-down opponent Active must be a Basic, so pick it first and take it out of the cards left to split
     opp_active = []
     if opp["active"] == [None]:
         opp_active = [pick_hidden_basic(opp_list, opp_seen)]
         opp_seen += opp_active
 
-    # 4) Split each player's unseen cards into their hidden piles, guessing only face-down prizes
+    # 5) Split each player's unseen cards into their hidden piles, guessing only face-down prizes
     our_sizes = {"your_prize": me["prize"].count(None), "your_deck": me["deckCount"]}
     opp_sizes = {"opponent_hand": opp["handCount"], "opponent_prize": opp["prize"].count(None), "opponent_deck": opp["deckCount"]}
     our_piles = split_unseen_cards(my_deck, our_seen, our_sizes, ENERGY_ID)
     opp_piles = split_unseen_cards(opp_list, opp_seen, opp_sizes, ENERGY_ID)
 
-    # 5) During setup each draw pile needs a Basic Pokémon, or every search step fails
+    # 6) During setup each draw pile needs a Basic Pokémon, or every search step fails
     if state["turn"] == 0:
         ensure_basic_in_draw_pile(our_piles, "your_deck", my_deck, our_seen)
         ensure_basic_in_draw_pile(opp_piles, "opponent_deck", opp_list, opp_seen)
 
-    # 6) Put face-up prizes back in their slots, so each prize list has its full length
+    # 7) Put face-up prizes back in their slots, so each prize list has its full length
     guess = our_piles | opp_piles # Merge the two dictionaries into one guess
     guess["your_prize"] = fill_prize_slots(me["prize"], our_piles["your_prize"])
     guess["opponent_prize"] = fill_prize_slots(opp["prize"], opp_piles["opponent_prize"])
