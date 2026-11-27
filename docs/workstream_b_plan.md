@@ -32,8 +32,11 @@ Still being built by Jordan on his branches: real dealer (`feature/dealer`), wei
 | `ptcg/mcts.py` | Determinized MCTS with PUCT, `choose(...)` |
 | `agents/heuristic_agent.py`, `planner_agent.py`, `mcts_agent.py` | The bots |
 | `agents/registry.py` | `AGENTS`, `make_agent` |
-| `experiments/quick_match.py` | Temporary B-side check |
+| `experiments/quick_match.py` | Temporary B-side check (`run_match`), until A's harness |
+| `experiments/b_checks.py` | Every B "done when" check in one command |
+| `experiments/replay.py`, `experiments/replay_viewer.html` | Saved replays and live games in the browser |
 | `tests/test_decks.py`, `test_heuristic.py`, `test_search.py`, `test_mcts.py`, `test_registry.py`, `checks.py` | Tests and shared helpers |
+| `docs/decisions/2026-11-26-*.md` (heuristic, planner, MCTS, registry and checks, viewer), `docs/course_connections.md`, `docs/report_notes_b.md` | Docs |
 
 ## Build order and checks
 | Step | Done when | Status |
@@ -43,10 +46,24 @@ Still being built by Jordan on his branches: real dealer (`feature/dealer`), wei
 | Turn planner | beats the heuristic over 200 | 55.5% (48.6% to 62.2%): not significant with the placeholder evaluation |
 | MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games; 59.0% (52.1% to 65.6%) over 200 on Jordan's dealer branch |
 | MCTS K = 8 vs K = 1 | K = 8 wins | blocked on main (placeholder guesses are all the same); preview on Jordan's dealer branch: 46.0% (36.6% to 55.7%) |
-| Sweeps | K, time, c, cutoff, leaf | `quick_match` flags `--budget --c --cutoff --leaf`; Jordan's experiments run the full counts |
+| Sweeps | K, time, c, cutoff, leaf | cutoff screened (two full rounds: 54.0%, no gain); the rest next. `quick_match` flags `--budget --c --cutoff --leaf --mode` |
 
 ## Search time budgets
 Measured `search_step` speed is 7,400 to 9,000 per second. A heuristic game takes about 0.08 s, so playouts are cheap. Defaults: planner 0.5 s per main-phase decision with K = 4; MCTS 1 s per searched decision split across the K trees. About 50 searched decisions per game, so an MCTS game takes about a minute in one process; 100 games on 20 processes take about 5 minutes. Run plugged in.
 
 ## Fixes to Workstream A
 None. The engine download Jordan shared unzipped one level too deep (`cg/cg/api.py`); it was moved to `cg/api.py` locally (not committed).
+
+## Session log (2026-11-26)
+What happened in the first B session, in order, so both of us can see how the results came about.
+
+1. **Read the repo against the prompt.** The prompt assumed Workstream A was finished; main had A's stubs (placeholder `make_guess` and `evaluate`), which is what the master plan said B starts from. Jordan confirmed he was finishing the dealer, then the evaluation, harness and human play loop. B was built on the stubs only.
+2. **Engine setup.** `cg/` copied in from Jordan's zip (flattened from `cg/cg/`), venv made with `setup/setup_venv.py`, Jordan's 36 tests passed. Read `cg/api.py` for the option types and the 49 selection contexts; a survey of 40 random games found 17 kinds of decisions, all now handled.
+3. **Heuristic.** Built the master plan's score table plus sub-choices by context, with attacks simulated in the engine. First check: 84% against random. Every loss was a deck-out, so voluntary draws now stop when the deck is low; energy now goes where it brings any attack closer, not just the cheapest (Mega Lucario ex was stuck on Aura Jab). After the fixes: **96.5% (93.0% to 98.3%)**, 0 fallbacks.
+4. **Turn planner.** 55.5% (48.6% to 62.2%) against the heuristic: a lean, not significant, because the prize-only evaluation ties most one-turn-ahead options.
+5. **MCTS.** 58% over the first 100 games, then **59.3% (53.7% to 64.7%) over 300**: the first clearly significant step up the ladder.
+6. **Cutoff screening.** Two full rounds instead of the end of the opponent's next turn: MCTS 54.0%, planner 55.5%, no gain, so the default stays.
+7. **Live viewer.** Built `experiments/replay.py` and a browser viewer; watched MCTS against the heuristic live (one loss when MCTS ran out of Basics, one win). A check confirmed MCTS never ends a turn (by End or by attacking) with an empty bench while it could play a Basic.
+8. **Ready for Jordan's commits.** Tested B against his `feature/dealer` branch in a scratch worktree: all tests passed with no B changes. Threaded the dealer's `mode` (known, inferred, placeholder) through every agent and `quick_match --mode`; added `experiments/b_checks.py` to rerun every check in one command.
+9. **Previews on Jordan's dealer.** MCTS K = 1 against the heuristic: 59.0% (52.1% to 65.6%), same strength as on the placeholder. K = 8 against K = 1: 46.0% (36.6% to 55.7%), no gain; likely the 1 s budget split eight ways plus the prize-only evaluation.
+10. **Explainer.** Wrote a box-by-box explanation of the master plan diagram as a PDF (kept outside the repo).
