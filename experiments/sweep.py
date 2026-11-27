@@ -11,6 +11,7 @@ Use (from the repo root, plugged in; about an hour for every grid on 20 processe
 """
 
 import argparse
+import sys
 import time
 from pathlib import Path
 
@@ -59,6 +60,8 @@ def main():
     parser.add_argument("--opponent", default="heuristic")
     parser.add_argument("--processes", type=int, default=20)
     args = parser.parse_args()
+    # Output piped to a file on Windows defaults to cp1252, which can't print signs like ≥
+    sys.stdout.reconfigure(encoding="utf-8")
 
     # 1) Play each distinct setting once
     played: dict = {}
