@@ -48,6 +48,21 @@ Merged to main: the real dealer (PR #1). Still being built by Jordan: weighted e
 | MCTS K = 8 vs K = 1 | K = 8 wins | not yet: 46.0% (36.6% to 55.7%) with the real dealer at 1 s; time and K sweeps next |
 | Sweeps | K, time, c, cutoff, leaf | cutoff screened (two full rounds: 54.0%, no gain); the rest next. `quick_match` flags `--budget --c --cutoff --leaf --mode` |
 
+## Official B checks on main (2026-11-27)
+`python -m experiments.b_checks` after merging Jordan's real dealer and B (PR #2). Lucario mirror, seats alternated, both bots in `SafeAgent`, known decklist unless noted, prize-only placeholder `evaluate`.
+
+| Check | Target | Games | A wins | 95% CI | Fallbacks |
+|---|---|---|---|---|---|
+| heuristic vs random | ≥80% | 200 | 98.0% | 95.0% to 99.2% | 0 |
+| planner vs heuristic | beats the heuristic | 200 | 50.5% | 43.6% to 57.4% | 0 |
+| MCTS K=1 vs heuristic | beats the heuristic | 200 | 55.5% | 48.6% to 62.2% | 0 |
+| MCTS K=1 vs heuristic, pooled with the earlier real-dealer run | | 400 | **57.3%** | **52.4% to 62.0%** | 0 |
+| MCTS K=1 vs planner | beats the planner | 100 | 53.0% | 43.3% to 62.5% | 0 |
+| MCTS K=8 vs MCTS K=1 | beats K=1 | 100 | 46.0% | 36.6% to 55.7% | 0 |
+| MCTS K=1, inferred opponent list, vs heuristic | | 100 | 57.0% | 47.2% to 66.3% | 0 |
+
+Read: the heuristic and MCTS K=1 pass (MCTS significantly, once pooled over 400 games). The planner no longer leans ahead with the real dealer, and K=8 doesn't beat K=1 at 1 s; both are what a prize-only evaluation predicts. Inferring the opponent's list costs nothing measurable against knowing it.
+
 ## Search time budgets
 Measured `search_step` speed is 7,400 to 9,000 per second. A heuristic game takes about 0.08 s, so playouts are cheap. Defaults: planner 0.5 s per main-phase decision with K = 4; MCTS 1 s per searched decision split across the K trees. About 50 searched decisions per game, so an MCTS game takes about a minute in one process; 100 games on 20 processes take about 5 minutes. Run plugged in.
 

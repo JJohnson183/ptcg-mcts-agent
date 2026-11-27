@@ -18,6 +18,7 @@ make_agent("planner", my_deck, opp_lists, budget_s=1.0)           # by name, wit
 ## Results
 `python -m experiments.quick_match planner heuristic 200` (Lucario mirror, 0.5 s budget, K = 4):
 - 111/200 = 55.5% wins, Wilson 95% CI 48.6% to 62.2%, 0 fallbacks, 0.24 s mean per decision.
+- With the real dealer, official run on main (2026-11-27): 101/200 = 50.5% (43.6% to 57.4%), no edge.
 - **Not a clear win yet:** the interval includes 50%. Expected with the placeholder `evaluate` (prize lead only), which gives one-turn lookahead almost no signal; rerun once A's weighted evaluation lands (no planner change needed).
 
 ## Watch out for

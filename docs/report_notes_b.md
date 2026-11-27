@@ -57,6 +57,12 @@ Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whi
 | planner vs heuristic, cutoff two full rounds | 200 | 55.5% | 48.6% to 62.2% | |
 | MCTS K=8 vs MCTS K=1 (A's real dealer) | 100 | 46.0% | 36.6% to 55.7% | 8 trees share the 1 s budget |
 | MCTS K=1 vs heuristic (A's real dealer) | 200 | 59.0% | 52.1% to 65.6% | same strength as with the placeholder dealer |
+| **Official run on main (real dealer):** heuristic vs random | 200 | 98.0% | 95.0% to 99.2% | |
+| planner vs heuristic | 200 | 50.5% | 43.6% to 57.4% | no edge with the real dealer |
+| MCTS K=1 vs heuristic | 200 | 55.5% | 48.6% to 62.2% | pooled with the run above: 229/400 = 57.3% (52.4% to 62.0%) |
+| MCTS K=1 vs planner | 100 | 53.0% | 43.3% to 62.5% | |
+| MCTS K=8 vs MCTS K=1 | 100 | 46.0% | 36.6% to 55.7% | |
+| MCTS K=1, inferred opponent list, vs heuristic | 100 | 57.0% | 47.2% to 66.3% | inferring the list costs nothing measurable |
 
 ## 7. Limitations to state in the report
 - Placeholder evaluation (prize lead only). A's real dealer is on main and was picked up with no B change; the real evaluation will drop in the same way, since the planner and MCTS call `evaluate` through its shared signature.
