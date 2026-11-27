@@ -3,14 +3,15 @@
 #
 # What we test:
 #   - matchup_totals: rows of one matchup added up, different decks kept apart, a draw not counted as a win
+#   - deck_name: a deck file name in words, with "ex" kept lowercase
 #   - matchup_label: a shared deck named once, different decks both named
 #
 # What we skip:
-#   - read_rows, plot_matchups and main: they read CSV files and save a picture
+#   - read_rows, style_axes, draw_row, plot_matchups and main: they read CSV files or draw and save a picture
 
 import pytest
 
-from experiments.plot_results import matchup_label, matchup_totals
+from experiments.plot_results import deck_name, matchup_label, matchup_totals
 
 #========== Row builder ==========#
 
@@ -47,15 +48,28 @@ class TestMatchupTotals:
         totals = matchup_totals([row("A"), row("draw")])
         assert totals == {LUCARIO_MIRROR: {"wins": 1, "games": 2}}
 
+#========== deck_name ==========#
+
+class TestDeckName:
+    # "ex" is part of a card's name, so capitalizing it would misname the deck
+    @pytest.mark.parametrize("name, expected", [
+        pytest.param("mega_lucario_ex", "Mega Lucario ex", id="ex_stays_lowercase"),
+        pytest.param("iono", "Iono", id="one_word"),
+    ])
+    def test_name_in_words(self, name, expected):
+        """Verify that a deck file name becomes words with "ex" kept lowercase."""
+        assert deck_name(name) == expected
+
 #========== matchup_label ==========#
 
 class TestMatchupLabel:
     # A mirror names its deck once, so labels stay short enough to read beside the plot
     @pytest.mark.parametrize("key, expected", [
-        pytest.param(LUCARIO_MIRROR, "heuristic vs random (mega_lucario_ex, 40 games)", id="same_deck"),
-        pytest.param(AGAINST_DRAGAPULT, "heuristic (mega_lucario_ex) vs random (dragapult_ex), 40 games",
+        pytest.param(LUCARIO_MIRROR, ("heuristic vs random", "Mega Lucario ex mirror · 1,000 games"),
+                     id="same_deck"),
+        pytest.param(AGAINST_DRAGAPULT, ("heuristic vs random", "Mega Lucario ex vs Dragapult ex · 1,000 games"),
                      id="different_decks"),
     ])
     def test_label_by_decks(self, key, expected):
         """Verify that a shared deck is named once and different decks are both named."""
-        assert matchup_label(key, 40) == expected
+        assert matchup_label(key, 1000) == expected
