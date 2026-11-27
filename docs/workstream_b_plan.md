@@ -45,8 +45,8 @@ Merged to main: the real dealer (PR #1). Still being built by Jordan: weighted e
 | Heuristic | 0 illegal answers, no empty bench with a Basic in hand, ≥80% vs random over 200 | done: 96.5% (93.0% to 98.3%), 0 fallbacks |
 | Turn planner | beats the heuristic over 200 | 55.5% (48.6% to 62.2%): not significant with the placeholder evaluation |
 | MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games (placeholder dealer); 59.0% (52.1% to 65.6%) over 200 with the real dealer |
-| MCTS K = 8 vs K = 1 | K = 8 wins | not yet: 46.0% (36.6% to 55.7%) with the real dealer at 1 s; time and K sweeps next |
-| Sweeps | K, time, c, cutoff, leaf | cutoff screened (two full rounds: 54.0%, no gain); the rest next. `quick_match` flags `--budget --c --cutoff --leaf --mode` |
+| MCTS K = 8 vs K = 1 | K = 8 wins | not yet: 46.0% (36.6% to 55.7%) head to head at 1 s; in the sweep K = 8 only matches K = 1 when given 4 s (60% each vs the heuristic) |
+| Sweeps | K, time, c, cutoff, leaf | done (screens, 100 games per row): defaults kept (K = 1, 1 s, c = 1, playout); see below and `docs/decisions/2026-11-27-mcts-sweeps.md` |
 
 ## Official B checks on main (2026-11-27)
 `python -m experiments.b_checks` after merging Jordan's real dealer and B (PR #2). Lucario mirror, seats alternated, both bots in `SafeAgent`, known decklist unless noted, prize-only placeholder `evaluate`.
@@ -62,6 +62,20 @@ Merged to main: the real dealer (PR #1). Still being built by Jordan: weighted e
 | MCTS K=1, inferred opponent list, vs heuristic | | 100 | 57.0% | 47.2% to 66.3% | 0 |
 
 Read: the heuristic and MCTS K=1 pass (MCTS significantly, once pooled over 400 games). The planner no longer leans ahead with the real dealer, and K=8 doesn't beat K=1 at 1 s; both are what a prize-only evaluation predicts. Inferring the opponent's list costs nothing measurable against knowing it.
+
+## Sweeps on main (2026-11-27)
+`python -m experiments.sweep`, MCTS against the heuristic, 100 games per row, real dealer, placeholder evaluation, 0 fallbacks.
+
+| Grid | Setting | MCTS wins | 95% CI |
+|---|---|---|---|
+| time | K=1 at 0.25 s / 1 s / 4 s | 57.0% / 59.0% / 60.0% | 47.2% to 66.3% / 49.2% to 68.1% / 50.2% to 69.1% |
+| guesses | K=4, 1 s | 45.0% | 35.6% to 54.8% |
+| guesses | K=8, 1 s | 49.0% | 39.4% to 58.7% |
+| guesses | K=8, 4 s | 60.0% | 50.2% to 69.1% |
+| exploration | c=0.5 / c=2.0 (c=1.0 is 59.0%) | 48.0% / 53.0% | 38.5% to 57.7% / 43.3% to 62.5% |
+| leaf | eval only (playout is 59.0%) | 51.0% | 41.3% to 60.6% |
+
+Read: the defaults are the best or tied at every axis; time past 0.25 s adds little; extra guesses cost strength at a fixed 1 s and only catch up with 4 s. The default pooled over 500 real-dealer games: 57.6% (53.2% to 61.9%).
 
 ## Search time budgets
 Measured `search_step` speed is 7,400 to 9,000 per second. A heuristic game takes about 0.08 s, so playouts are cheap. Defaults: planner 0.5 s per main-phase decision with K = 4; MCTS 1 s per searched decision split across the K trees. About 50 searched decisions per game, so an MCTS game takes about a minute in one process; 100 games on 20 processes take about 5 minutes. Run plugged in.
