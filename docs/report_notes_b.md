@@ -43,6 +43,10 @@ Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whi
 
 **In our results so far** the placeholder dealer makes every guess identical (all hidden cards are Energy), so K > 1 only resamples the engine's own randomness, and the opponent's modelled hand is all Energy: the search plans against an opponent who can never play a Trainer from hand. This is the extreme case of the modelling problem determinization is meant to address, and it is why the K = 8 vs K = 1 comparison waits for A's real dealer.
 
+**MCTS K = 1 against the heuristic with A's in-progress dealer** won 59.0% over 200 games (95% CI 52.1% to 65.6%), the same as with the placeholder dealer (59.3%). Realistic guesses keep the win but don't add to it, which points at the prize-only evaluation as the current limit.
+
+**Preview with A's in-progress dealer** (real cards from the decklist minus the cards seen, reshuffled for every guess): K = 8 won 46% against K = 1 over 100 games (95% CI 36.6% to 55.7%), so more guesses did not help yet. Two explanations to discuss: (1) with a fixed time budget, 8 trees each get an eighth of the search, so each is shallower, and with the prize-only evaluation the extra breadth adds noise faster than information; (2) strategy fusion means each tree still plans as if its guess were the truth, so averaging trees averages over plans that each assume perfect information, rather than finding one plan that is robust to not knowing. This is the gap ISMCTS is designed to close.
+
 ## 6. Results table (B checks so far)
 | Matchup | Games | A win rate | 95% CI | Note |
 |---|---|---|---|---|
@@ -51,6 +55,8 @@ Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whi
 | MCTS K=1 vs heuristic | 300 | 59.3% | 53.7% to 64.7% | 1 s per searched decision |
 | MCTS K=1 vs heuristic, cutoff two full rounds | 100 | 54.0% | 44.3% to 63.4% | longer cutoff did not help |
 | planner vs heuristic, cutoff two full rounds | 200 | 55.5% | 48.6% to 62.2% | |
+| MCTS K=8 vs MCTS K=1 (preview, A's in-progress dealer) | 100 | 46.0% | 36.6% to 55.7% | 8 trees share the 1 s budget |
+| MCTS K=1 vs heuristic (preview, A's in-progress dealer) | 200 | 59.0% | 52.1% to 65.6% | same strength as with the placeholder dealer |
 
 ## 7. Limitations to state in the report
 - Placeholder dealer and evaluation (above). The planner and MCTS call `make_guess` and `evaluate` through their shared signatures, so A's real versions drop in with no B change.
