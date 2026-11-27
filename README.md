@@ -16,6 +16,7 @@ Run both from the repo root, so `import cg` finds the engine folder.
 - **Tests:** `pytest`. Pass/fail checks live in `tests/`.
 - **Experiments:** `python -m experiments.<script name>` (the file name without `.py`). These print numbers instead of passing or failing, since results change with the machine and with random games.
 - Files a script writes go in `results/`, which is not committed.
+- **Watch a game:** `python -m experiments.replay mcts_k1 heuristic` writes a step-through replay to `results/replay.html` (live mode: see `docs/decisions/2026-11-26-game-viewer.md`).
 
 ## Dependencies
 - Packages are pinned to exact versions in `requirements.txt` so everyone runs the same ones.
