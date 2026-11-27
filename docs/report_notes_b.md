@@ -34,7 +34,7 @@ The Pokémon TCG task environment (Slides 1.2) is **partially observable** (the 
 
 **Engineering points worth reporting.** Each tree node keeps its own engine `searchId`, so moves are never replayed; `search_end` is called once per tree in a `finally`; moves the engine refuses (some multi-card combinations) mark the child invalid and selection picks again; search only runs when there are at least two options and the choice matters (main phase, promotions, attack and effect targets), and the heuristic answers the rest instantly. With a 1 s budget MCTS runs about 5,000 iterations per searched decision.
 
-**Result (K = 1, 1 s, c = 1.0, cutoff at the end of the opponent's next turn).** Against the heuristic: 58/100 = 58.0% (95% CI 48.2% to 67.2%). Further results: see section 6.
+**Result (K = 1, 1 s, c = 1.0, cutoff at the end of the opponent's next turn).** Against the heuristic: 178/300 = 59.3% (95% CI 53.7% to 64.7%), 0 illegal answers, 0.66 s per decision. This is the first step up the ladder that is clearly significant: search with the heuristic as prior beats the heuristic played greedily, as Slides 2.2 predicts, even with the placeholder dealer and the prize-only evaluation. MCTS gets there where the planner did not because its tree reaches the cutoff along the lines that matter (about 5,000 iterations per decision) and it models the opponent's replies instead of letting the heuristic play them.
 
 ## 5. Strategy fusion and ISMCTS
 Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whitehouse, 2012): inside each tree both players act as if the guess were the truth. Our search lets the opponent "see" our hand and lets us "see" theirs, and a move can look good because in each separate guess there is a different follow-up that works, even though in the real game we can't tell which guess is true and must commit to one follow-up. A related effect is **non-locality**: the opponent's past choices carry information about their hand that independent guesses ignore.
@@ -48,7 +48,9 @@ Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whi
 |---|---|---|---|---|
 | heuristic vs random | 200 | 96.5% | 93.0% to 98.3% | master plan target ≥80% |
 | planner vs heuristic | 200 | 55.5% | 48.6% to 62.2% | cutoff: end of opponent's next turn |
-| MCTS K=1 vs heuristic | 100 | 58.0% | 48.2% to 67.2% | 1 s per searched decision |
+| MCTS K=1 vs heuristic | 300 | 59.3% | 53.7% to 64.7% | 1 s per searched decision |
+| MCTS K=1 vs heuristic, cutoff two full rounds | 100 | 54.0% | 44.3% to 63.4% | longer cutoff did not help |
+| planner vs heuristic, cutoff two full rounds | 200 | 55.5% | 48.6% to 62.2% | |
 
 ## 7. Limitations to state in the report
 - Placeholder dealer and evaluation (above). The planner and MCTS call `make_guess` and `evaluate` through their shared signatures, so A's real versions drop in with no B change.

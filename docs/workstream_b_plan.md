@@ -41,7 +41,7 @@ Still being built by Jordan on his branches: real dealer (`feature/dealer`), wei
 | Decks | all four decks start with errorType 0 | done (`tests/test_decks.py`) |
 | Heuristic | 0 illegal answers, no empty bench with a Basic in hand, ≥80% vs random over 200 | done: 96.5% (93.0% to 98.3%), 0 fallbacks |
 | Turn planner | beats the heuristic over 200 | 55.5% (48.6% to 62.2%): not significant with the placeholder evaluation |
-| MCTS K = 1 | beats the heuristic over about 100 | see `docs/decisions/2026-11-26-mcts.md` |
+| MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games |
 | MCTS K = 8 vs K = 1 | K = 8 wins | blocked until the real dealer: placeholder guesses are all the same |
 | Sweeps | K, time, c, cutoff, leaf | `quick_match` flags `--budget --c --cutoff --leaf`; Jordan's experiments run the full counts |
 
