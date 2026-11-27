@@ -82,8 +82,28 @@ The default K = 1, 1 s, c = 1, playout over all 500 real-dealer games: 288/500 =
 
 Points for the discussion: (1) **diminishing returns in time**: four times the budget buys about one point, so the search is limited by what Eval can see, not by iterations; (2) **the guesses trade-off**: with a fixed budget, K trees each get 1/K of the time, and at 1 s that cost outweighs averaging over hidden cards (K = 4 at 45% vs K = 1 at 59%, z = 2.0); with 4 s, K = 8 catches up to K = 1 (60% each) but does not pass it, consistent with strategy fusion limiting what independent trees can add; (3) **exploration** has a sweet spot near c = 1 for priors on the heuristic's score scale; (4) **playouts matter with a weak Eval**: scoring the leaf directly loses 8 points, since a prize-only Eval cannot tell positions apart until an attack resolves.
 
+## 6b. Ablation: prize-only evaluation vs A's weighted evaluation
+Same agents, same code, same dealer; only `evaluate` changed (A's PR #4: ten weighted features through tanh). A clean ablation of the evaluation function, Slides 2.3's point that search is only as good as its evaluation.
+
+| Matchup | Games | Prize-only | Weighted | 95% CI (weighted) |
+|---|---|---|---|---|
+| planner vs heuristic | 200 | 50.5% | 60.0% | 53.1% to 66.5% |
+| MCTS K=1 vs heuristic | 200 | 55.5% | 63.5% | 56.6% to 69.9% |
+| MCTS K=1 vs planner | 100 | 53.0% | 51.0% | 41.3% to 60.6% |
+| MCTS K=8 vs MCTS K=1 | 100 | 46.0% | 46.0% | 36.6% to 55.7% |
+| MCTS K=1, inferred list, vs heuristic | 100 | 57.0% | 61.0% | 51.2% to 70.0% |
+| MCTS K=4 vs heuristic (sweep plus confirmation) | 300 / 100 | 45.0% | 62.3% | 56.7% to 67.6% |
+| MCTS eval-only leaf vs heuristic | 100 | 51.0% | 58.0% | 48.2% to 67.2% |
+
+Points for the discussion:
+1. **The planner benefits most** (+9.5 points): one turn of lookahead is only as useful as the score at the end of that turn. With prizes only, most options tied and the planner reduced to the heuristic's order.
+2. **MCTS gains less** (+8 points on the official check; pooled, 57.6% over 500 games to 61.0% over 300): its deeper tree and playouts already found some of what the prize-only score missed, so a better Eval adds less on top. MCTS and the planner end up even (51%).
+3. **Guesses stop costing strength.** K = 4 at a fixed 1 s went from 45% to 62.3%: once the evaluation tells boards apart, averaging over hidden cards repays the split budget, but K = 8 still doesn't beat K = 1 head to head, which fits strength being limited by strategy fusion and the evaluation rather than by the number of guesses.
+4. **Playouts become optional**: eval-only leaves match playouts (58% vs 56%), because the weighted features see mid-turn progress (Energy, threats) that prizes don't.
+5. **Tuning and the winner's curse.** On 100-game screens c = 0.5 led at 68% and K = 4 at 65%; confirmed over 200 more games they fell to 63.0% and 61.0%. Pooled over 300 games, none of them differs significantly from the default (61.0%), so the defaults were kept. A good example for the report of why screens need confirming before choosing settings.
+
 ## 7. Limitations to state in the report
-- Placeholder evaluation (prize lead only). A's real dealer is on main and was picked up with no B change; the real evaluation will drop in the same way, since the planner and MCTS call `evaluate` through its shared signature.
+- Results in sections 2 to 6 used the prize-only placeholder evaluation; section 6b reruns them with A's weighted evaluation, which dropped in with no B change. Its weights are hand-set, not learned.
 - No match yet against the organizers' official Mega Lucario ex agent (not in the engine download we have).
 - Our checks use the Lucario mirror; the other decks are covered for legality and against random only.
 - The sweeps are 100-game screens (intervals about 19 points wide); only the K = 4 vs K = 1 gap approaches significance, and none survives a correction for the number of rows compared.
