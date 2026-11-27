@@ -2,6 +2,7 @@
 # Tests for the results plot (experiments/plot_results.py).
 #
 # What we test:
+#   - run_order: CSV files sorted by the time in their names, not by agent name
 #   - matchup_totals: rows of one matchup added up, different decks kept apart, a draw not counted as a win
 #   - deck_name: a deck file name in words, with "ex" kept lowercase
 #   - matchup_label: a shared deck named once, different decks both named
@@ -9,9 +10,11 @@
 # What we skip:
 #   - read_rows, style_axes, draw_row, plot_matchups and main: they read CSV files or draw and save a picture
 
+from pathlib import Path
+
 import pytest
 
-from experiments.plot_results import deck_name, matchup_label, matchup_totals
+from experiments.plot_results import deck_name, matchup_label, matchup_totals, run_order
 
 #========== Row builder ==========#
 
@@ -23,6 +26,23 @@ def row(winner, deck_b="mega_lucario_ex"):
 
 LUCARIO_MIRROR = ("heuristic", "random", "mega_lucario_ex", "mega_lucario_ex")
 AGAINST_DRAGAPULT = ("heuristic", "random", "mega_lucario_ex", "dragapult_ex")
+
+#========== run_order ==========#
+
+class TestRunOrder:
+    # The plot lists matchups in file order, so the first run must come first whatever its agents are called
+    def test_sorts_by_saved_time(self):
+        """Verify that files are sorted by the time in their names, not by agent name."""
+        # SETUP
+        first = Path("results/random_vs_random_20261127-135858.csv")
+        second = Path("results/mcts_k1_vs_heuristic_20261127-135901.csv")
+        third = Path("results/heuristic_vs_random_20261127-140210.csv")
+
+        # TESTING
+        ordered = run_order([third, first, second])
+
+        # ASSERT
+        assert ordered == [first, second, third]
 
 #========== matchup_totals ==========#
 

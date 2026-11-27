@@ -2,6 +2,7 @@
 
 Plots every CSV in results/<folder>/ (or results/ itself with no folder) and saves plot.png in that folder.
 Rows from several files of the same matchup (same agents and decks) are added together into one point.
+Matchups are listed in the order they were first run, oldest at the top.
 
 Use (from the repo root):
     python -m experiments.plot_results
@@ -41,6 +42,18 @@ PLOT_RIGHT = 0.84
 TICKS = [0, 0.25, 0.5, 0.75, 1]
 
 #===================== Reading ====================#
+
+def saved_time(path: Path) -> str:
+    """Return the date and time the harness put at the end of a CSV name, such as 20261127-135858."""
+    # Split at the last underscore only, since agent names like mcts_k1 hold underscores too
+    return path.stem.rsplit("_", 1)[-1]
+
+
+def run_order(paths: list[Path]) -> list[Path]:
+    """Return the CSV files sorted by when the harness saved them, oldest first."""
+    # The time is written year first with fixed widths, so sorting it as text sorts it by time
+    return sorted(paths, key=saved_time)
+
 
 def read_rows(paths: list[Path]) -> list[dict]:
     """Return every game row from the harness CSV files, in file order."""
@@ -169,7 +182,7 @@ def main():
 
     # 1) Stop with a clear message when there is nothing to plot
     folder = RESULTS_DIR / args.folder
-    csv_files = sorted(folder.glob("*.csv"))
+    csv_files = run_order(list(folder.glob("*.csv")))
     if not csv_files:
         parser.error(f"no CSV files in {folder}")
 
