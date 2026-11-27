@@ -57,8 +57,33 @@ Determinized MCTS has a known flaw, **strategy fusion** (Cowling, Powley and Whi
 | planner vs heuristic, cutoff two full rounds | 200 | 55.5% | 48.6% to 62.2% | |
 | MCTS K=8 vs MCTS K=1 (A's real dealer) | 100 | 46.0% | 36.6% to 55.7% | 8 trees share the 1 s budget |
 | MCTS K=1 vs heuristic (A's real dealer) | 200 | 59.0% | 52.1% to 65.6% | same strength as with the placeholder dealer |
+| **Official run on main (real dealer):** heuristic vs random | 200 | 98.0% | 95.0% to 99.2% | |
+| planner vs heuristic | 200 | 50.5% | 43.6% to 57.4% | no edge with the real dealer |
+| MCTS K=1 vs heuristic | 200 | 55.5% | 48.6% to 62.2% | pooled with the run above: 229/400 = 57.3% (52.4% to 62.0%) |
+| MCTS K=1 vs planner | 100 | 53.0% | 43.3% to 62.5% | |
+| MCTS K=8 vs MCTS K=1 | 100 | 46.0% | 36.6% to 55.7% | |
+| MCTS K=1, inferred opponent list, vs heuristic | 100 | 57.0% | 47.2% to 66.3% | inferring the list costs nothing measurable |
+
+**Sweeps (screens, 100 games per row against the heuristic, real dealer):**
+
+| Setting | MCTS wins | 95% CI |
+|---|---|---|
+| K=1, 0.25 s | 57.0% | 47.2% to 66.3% |
+| K=1, 1 s (default) | 59.0% | 49.2% to 68.1% |
+| K=1, 4 s | 60.0% | 50.2% to 69.1% |
+| K=4, 1 s | 45.0% | 35.6% to 54.8% |
+| K=8, 1 s | 49.0% | 39.4% to 58.7% |
+| K=8, 4 s | 60.0% | 50.2% to 69.1% |
+| c=0.5 | 48.0% | 38.5% to 57.7% |
+| c=2.0 | 53.0% | 43.3% to 62.5% |
+| leaf scored by Eval, no playout | 51.0% | 41.3% to 60.6% |
+
+The default K = 1, 1 s, c = 1, playout over all 500 real-dealer games: 288/500 = 57.6% (53.2% to 61.9%).
+
+Points for the discussion: (1) **diminishing returns in time**: four times the budget buys about one point, so the search is limited by what Eval can see, not by iterations; (2) **the guesses trade-off**: with a fixed budget, K trees each get 1/K of the time, and at 1 s that cost outweighs averaging over hidden cards (K = 4 at 45% vs K = 1 at 59%, z = 2.0); with 4 s, K = 8 catches up to K = 1 (60% each) but does not pass it, consistent with strategy fusion limiting what independent trees can add; (3) **exploration** has a sweet spot near c = 1 for priors on the heuristic's score scale; (4) **playouts matter with a weak Eval**: scoring the leaf directly loses 8 points, since a prize-only Eval cannot tell positions apart until an attack resolves.
 
 ## 7. Limitations to state in the report
 - Placeholder evaluation (prize lead only). A's real dealer is on main and was picked up with no B change; the real evaluation will drop in the same way, since the planner and MCTS call `evaluate` through its shared signature.
 - No match yet against the organizers' official Mega Lucario ex agent (not in the engine download we have).
 - Our checks use the Lucario mirror; the other decks are covered for legality and against random only.
+- The sweeps are 100-game screens (intervals about 19 points wide); only the K = 4 vs K = 1 gap approaches significance, and none survives a correction for the number of rows compared.
