@@ -46,8 +46,9 @@ class CheckedAgent:
             self.illegal.append((select["type"], select["context"], answer))
             return list(range(select["maxCount"]))
 
-        # 2) Ending the turn while the bench is empty and a Basic could be played
-        if select["type"] == SelectType.MAIN and select["option"][answer[0]]["type"] == OptionType.END:
+        # 2) Ending the turn (End, or an attack, which also ends it) while the bench is empty and a Basic could be played
+        if (select["type"] == SelectType.MAIN
+                and select["option"][answer[0]]["type"] in (OptionType.END, OptionType.ATTACK)):
             me = obs["current"]["players"][obs["current"]["yourIndex"]]
             playable_basic = any(
                 o["type"] == OptionType.PLAY

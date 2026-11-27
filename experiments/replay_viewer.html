@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTCG game viewer</title>
+<style>
+  :root { --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e1dc; --accent:#2f6fde;
+          --good:#1f9d55; --bad:#d64545; --chosen:#fff4c2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151517; --panel:#1f1f23; --ink:#ececf0; --muted:#9a9aa2; --line:#33333a; --accent:#6c9cff;
+            --good:#45c77d; --bad:#ff7070; --chosen:#4a4220; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  .badge { padding:2px 8px; border-radius:999px; font-size:12px; background:var(--line); }
+  .live { background:var(--bad); color:#fff; }
+  .controls { display:flex; gap:6px; align-items:center; margin-left:auto; }
+  button { font:inherit; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  input[type=range] { width:260px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 380px; gap:12px; padding:12px 16px; }
+  .side { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+  .side.turn { outline:2px solid var(--accent); }
+  .side h2 { font-size:14px; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .stats { color:var(--muted); font-weight:normal; font-size:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:stretch; margin:6px 0; }
+  .label { color:var(--muted); font-size:12px; width:52px; flex:none; padding-top:6px; }
+  .mon { border:1px solid var(--line); border-radius:8px; padding:6px 8px; min-width:130px; max-width:170px; background:var(--bg); }
+  .mon.active { border-width:2px; min-width:170px; }
+  .mon .name { font-weight:600; font-size:13px; }
+  .hp { height:6px; border-radius:3px; background:var(--line); margin:4px 0; overflow:hidden; }
+  .hp > div { height:100%; background:var(--good); }
+  .hp.low > div { background:var(--bad); }
+  .small { font-size:12px; color:var(--muted); }
+  .energy { display:inline-block; width:16px; height:16px; border-radius:50%; font-size:10px; line-height:16px; text-align:center; color:#fff; margin-right:2px; font-weight:700; }
+  .chip { display:inline-block; padding:2px 6px; margin:2px; border-radius:5px; background:var(--bg); border:1px solid var(--line); font-size:12px; }
+  .prizes { letter-spacing:2px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+  .panel h3 { margin:0 0 6px; font-size:13px; }
+  ol.options { margin:0; padding-left:22px; max-height:300px; overflow:auto; }
+  ol.options li { padding:1px 4px; border-radius:4px; }
+  ol.options li.chosen { background:var(--chosen); font-weight:600; }
+  ul.log { margin:0; padding-left:18px; max-height:260px; overflow:auto; font-size:12px; }
+  .result { font-size:18px; font-weight:700; }
+  .empty { color:var(--muted); font-style:italic; font-size:12px; padding-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PTCG game viewer</h1>
+  <span id="mode" class="badge">replay</span>
+  <span id="where" class="badge"></span>
+  <div class="controls">
+    <button id="first" title="First decision (Home)">⏮</button>
+    <button id="prevTurn" title="Previous turn (PageUp)">⏪ turn</button>
+    <button id="prev" title="Previous decision (←)">◀</button>
+    <button id="play" title="Play / pause (space)">▶ play</button>
+    <button id="next" title="Next decision (→)">▶</button>
+    <button id="nextTurn" title="Next turn (PageDown)">turn ⏩</button>
+    <button id="last" title="Latest decision (End)">⏭</button>
+    <input id="slider" type="range" min="0" max="0" value="0">
+  </div>
+</header>
+<main>
+  <section id="board"></section>
+  <aside>
+    <div class="panel"><h3 id="question">Decision</h3><ol id="options" class="options" start="0"></ol></div>
+    <div class="panel"><h3>What happened next</h3><ul id="log" class="log"></ul></div>
+  </aside>
+</main>
+<script>
+const EMBEDDED = /*REPLAY_DATA*/null;
+const LIVE = new URLSearchParams(location.search).has("live");
+let data = EMBEDDED || { seats: ["player 0", "player 1"], cards: {}, attacks: {}, record: [] };
+let i = 0, follow = true, playing = false, timer = null;
+
+const AREA = {1:"deck",2:"hand",3:"discard",4:"Active",5:"Bench",6:"prizes",7:"stadium",8:"energy",9:"tool",10:"pre-evolution",11:"player",12:"looking"};
+const ETYPE = {0:["C","#9a9a9a"],1:["G","#3c9a3c"],2:["R","#d9502e"],3:["W","#2e86d9"],4:["L","#d9b52e"],5:["P","#9b4fc4"],
+               6:["F","#a6602e"],7:["D","#3a3a50"],8:["M","#7d8a96"],9:["N","#b08a2e"],10:["*","#e05fa0"],11:["TR","#6a2b2b"]};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cname = id => data.cards[id] || `card ${id}`;
+const aname = id => data.attacks[id] || `attack ${id}`;
+const energyDots = list => (list || []).map(e => { const [t,c] = ETYPE[e] || ["?","#888"]; return `<span class="energy" style="background:${c}">${t}</span>`; }).join("");
+
+function monHtml(m, active, status) {
+  if (!m) return `<div class="mon ${active ? "active" : ""}"><div class="name">face-down</div></div>`;
+  const pct = Math.max(0, Math.min(100, 100 * m.hp / m.maxHp));
+  const tools = (m.tools || []).map(t => t.name || cname(t.id)).join(", ");
+  const evo = (m.preEvolution || []).length ? ` <span class="small">(from ${esc(m.preEvolution.map(p => p.name || cname(p.id)).join(" → "))})</span>` : "";
+  return `<div class="mon ${active ? "active" : ""}"><div class="name">${esc(m.name || cname(m.id))}${evo}</div>
+    <div class="hp ${pct <= 33 ? "low" : ""}"><div style="width:${pct}%"></div></div>
+    <div class="small">${m.hp}/${m.maxHp} HP ${status || ""}</div>
+    <div>${energyDots(m.energies)}</div>${tools ? `<div class="small">tool: ${esc(tools)}</div>` : ""}</div>`;
+}
+
+function sideHtml(state, seat, chooser) {
+  const p = state.players[seat];
+  const status = ["poisoned","burned","asleep","paralyzed","confused"].filter(k => p[k]).join(", ");
+  const prizesLeft = (p.prize || []).length;
+  const hand = (p.hand || []).map(c => `<span class="chip">${esc(c.name || cname(c.id))}</span>`).join("") || `<span class="empty">empty</span>`;
+  const bench = (p.bench || []).map(m => monHtml(m, false)).join("") || `<span class="empty">empty bench</span>`;
+  return `<div class="side ${seat === chooser ? "turn" : ""}">
+    <h2>Seat ${seat}: ${esc(data.seats[seat])}
+      <span class="stats">prizes left <b>${prizesLeft}</b> · deck ${p.deckCount} · hand ${p.handCount} · discard ${(p.discard || []).length}</span></h2>
+    <div class="row"><div class="label">Active</div>${(p.active || []).length ? monHtml(p.active[0], true, status ? "· " + status : "") : `<span class="empty">none</span>`}</div>
+    <div class="row"><div class="label">Bench</div>${bench}</div>
+    <div class="row"><div class="label">Hand</div><div>${hand}</div></div>
+  </div>`;
+}
+
+function cardAt(entry, area, index, player) {
+  const st = entry.current, p = st.players[player ?? st.yourIndex];
+  const pick = list => list && list[index] ? (list[index].name || cname(list[index].id)) : null;
+  switch (area) {
+    case 1: return pick(entry.select && entry.select.deck) || "a deck card";
+    case 2: return pick(p.hand) || "a hand card";
+    case 3: return pick(p.discard) || "a discard card";
+    case 4: return pick(p.active) || "Active";
+    case 5: return pick(p.bench) || "Bench Pokémon";
+    case 6: return pick(p.prize) || "a prize card";
+    case 7: return pick(st.stadium) || "stadium";
+    case 12: return pick(st.looking) || "a looked-at card";
+    default: return `${AREA[area] || "area " + area} #${index}`;
+  }
+}
+
+function optionText(entry, o) {
+  const me = entry.current.yourIndex;
+  const where = (area, index, player) => `${cardAt(entry, area, index, player)}${area === 4 ? " (Active)" : area === 5 ? " (Bench)" : ""}`;
+  switch (o.type) {
+    case "Play": return `Play ${cardAt(entry, 2, o.index, me)}`;
+    case "Attach": return `Attach ${cardAt(entry, o.area, o.index, me)} → ${where(o.inPlayArea, o.inPlayIndex, me)}`;
+    case "Evolve": return `Evolve ${where(o.inPlayArea, o.inPlayIndex, me)} into ${cardAt(entry, o.area, o.index, me)}`;
+    case "Ability": return `Ability of ${where(o.area, o.index, me)}`;
+    case "Discard": return `Discard ${where(o.area, o.index, me)}`;
+    case "Retreat": return "Retreat";
+    case "Attack": return `Attack: ${aname(o.attackId)}`;
+    case "End": return "End turn";
+    case "Card": return `${o.playerIndex !== undefined && o.playerIndex !== me ? "Opponent's " : ""}${where(o.area, o.index, o.playerIndex)}`;
+    case "ToolCard": return `Tool on ${where(o.area, o.index, o.playerIndex)}`;
+    case "EnergyCard": case "Energy": return `Energy #${o.energyIndex} on ${where(o.area, o.index, o.playerIndex)}${o.count ? ` (${o.count})` : ""}`;
+    case "Number": return `${o.number}`;
+    case "Yes": return "Yes";
+    case "No": return "No";
+    case "Skill": return `Effect of ${cname(o.cardId)}`;
+    case "SpecialCondition": return `Special condition ${o.specialConditionType}`;
+    default: return JSON.stringify(o);
+  }
+}
+
+function logText(l) {
+  const who = l.playerIndex !== undefined ? `Seat ${l.playerIndex}` : "";
+  switch (l.type) {
+    case "TurnStart": return `— ${who} starts their turn —`;
+    case "TurnEnd": return `${who} ends their turn`;
+    case "Draw": return `${who} draws ${cname(l.cardId)}`;
+    case "DrawReverse": return `${who} draws a card`;
+    case "MoveCard": return `${who}: ${cname(l.cardId)} ${AREA[l.fromArea] || l.fromArea} → ${AREA[l.toArea] || l.toArea}`;
+    case "MoveCardReverse": return `${who}: a card ${AREA[l.fromArea] || l.fromArea} → ${AREA[l.toArea] || l.toArea}`;
+    case "Play": return `${who} plays ${cname(l.cardId)}`;
+    case "Attach": return `${who} attaches ${cname(l.cardId)} to ${cname(l.cardIdTarget)}`;
+    case "Evolve": return `${who} evolves ${cname(l.cardIdTarget)} into ${cname(l.cardId)}`;
+    case "Attack": return `${who}'s ${cname(l.cardId)} uses ${aname(l.attackId)}`;
+    case "HpChange": return `${cname(l.cardId)} HP ${l.value > 0 ? "+" : ""}${l.value}`;
+    case "Switch": return `${who} switches ${cname(l.cardIdActive)} ↔ ${cname(l.cardIdBench)}`;
+    case "Coin": return `${who} flips a coin: ${l.head ? "heads" : "tails"}`;
+    case "Shuffle": return `${who} shuffles their deck`;
+    case "Result": return `GAME OVER: ${l.result === 2 ? "draw" : "Seat " + l.result + " wins"} (reason ${l.reason})`;
+    case "HasBasicPokemon": return `${who} ${l.hasBasicPokemon ? "has" : "has no"} Basic Pokémon`;
+    default: return `${l.type} ${who}`;
+  }
+}
+
+function render() {
+  const rec = data.record;
+  const slider = document.getElementById("slider");
+  slider.max = Math.max(0, rec.length - 1);
+  if (!rec.length) { document.getElementById("board").innerHTML = `<p class="empty">Waiting for the game to start…</p>`; return; }
+  i = Math.max(0, Math.min(i, rec.length - 1));
+  slider.value = i;
+  const e = rec[i], st = e.current, chooser = st.yourIndex;
+  const done = st.result >= 0;
+  document.getElementById("where").textContent = `decision ${i + 1}/${rec.length} · turn ${st.turn}`;
+  const banner = done ? `<div class="panel result">${st.result === 2 ? "Draw" : `Seat ${st.result} (${esc(data.seats[st.result])}) wins`}</div>` : "";
+  const stadium = (st.stadium || []).length ? `<div class="small">Stadium: ${esc(st.stadium[0].name || cname(st.stadium[0].id))}</div>` : "";
+  document.getElementById("board").innerHTML = banner + sideHtml(st, 1 - chooser, chooser) + stadium + sideHtml(st, chooser, chooser);
+
+  // The question and the options, with the bot's choice highlighted
+  const sel = e.select;
+  const chosen = new Set(e.selected || []);
+  document.getElementById("question").textContent = sel
+    ? `Seat ${chooser} (${data.seats[chooser]}) chooses: ${sel.context} (pick ${sel.minCount}–${sel.maxCount})`
+    : (done ? "Game over" : "Decision");
+  document.getElementById("options").innerHTML = sel
+    ? sel.option.map((o, k) => `<li class="${chosen.has(k) ? "chosen" : ""}">${esc(optionText(e, o))}</li>`).join("") : "";
+  const firstChosen = document.querySelector("#options li.chosen");
+  if (firstChosen) firstChosen.scrollIntoView({ block: "nearest" });
+
+  // What the choice led to: the logs on the next decision
+  const nextLogs = rec[i + 1] ? rec[i + 1].logs : [];
+  document.getElementById("log").innerHTML = nextLogs.length
+    ? nextLogs.map(l => `<li>${esc(logText(l))}</li>`).join("")
+    : `<li class="empty">${rec[i + 1] ? "nothing logged" : (LIVE && !done ? "waiting for the next move…" : "end of record")}</li>`;
+}
+
+function go(k) { i = k; follow = LIVE && i >= data.record.length - 1; render(); }
+function turnStep(dir) {
+  const rec = data.record, t = rec[i].current.turn;
+  let k = i;
+  while (k + dir >= 0 && k + dir < rec.length && rec[k + dir].current.turn === t) k += dir;
+  if (dir > 0 && k + 1 < rec.length) k += 1;
+  if (dir < 0 && k - 1 >= 0) { k -= 1; const t2 = rec[k].current.turn; while (k - 1 >= 0 && rec[k - 1].current.turn === t2) k -= 1; }
+  go(k);
+}
+function togglePlay() {
+  playing = !playing;
+  document.getElementById("play").textContent = playing ? "⏸ pause" : "▶ play";
+  clearInterval(timer);
+  if (playing) timer = setInterval(() => { if (i < data.record.length - 1) go(i + 1); else if (!LIVE) togglePlay(); }, 700);
+}
+
+document.getElementById("first").onclick = () => go(0);
+document.getElementById("prev").onclick = () => go(i - 1);
+document.getElementById("next").onclick = () => go(i + 1);
+document.getElementById("last").onclick = () => { follow = true; go(data.record.length - 1); };
+document.getElementById("prevTurn").onclick = () => turnStep(-1);
+document.getElementById("nextTurn").onclick = () => turnStep(1);
+document.getElementById("play").onclick = togglePlay;
+document.getElementById("slider").oninput = ev => go(+ev.target.value);
+document.addEventListener("keydown", ev => {
+  const keys = { ArrowLeft: () => go(i - 1), ArrowRight: () => go(i + 1), Home: () => go(0),
+                 End: () => document.getElementById("last").onclick(), PageUp: () => turnStep(-1), PageDown: () => turnStep(1), " ": togglePlay };
+  if (keys[ev.key]) { ev.preventDefault(); keys[ev.key](); }
+});
+
+// Live mode: poll live.json written by `python -m experiments.replay ... --live`, and follow the newest move
+if (LIVE) {
+  const badge = document.getElementById("mode");
+  badge.textContent = "● LIVE"; badge.classList.add("live");
+  async function poll() {
+    try {
+      const r = await fetch("live.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) {
+        const fresh = await r.json();
+        const newGame = fresh.record.length < data.record.length;  // a new game restarted the record
+        const changed = newGame || fresh.record.length !== data.record.length || fresh.done !== data.done;
+        data = fresh;
+        if (newGame) follow = true;
+        if (follow && !playing) i = data.record.length - 1;
+        if (changed) render();
+        badge.textContent = fresh.done ? "finished · waiting for next game" : "● LIVE";
+        badge.classList.toggle("live", !fresh.done);
+      }
+    } catch (err) { /* the file is being rewritten; try again next tick */ }
+    setTimeout(poll, data.done ? 1500 : 400);  // keep polling, so the next game shows up on its own
+  }
+  poll();
+}
+render();
+</script>
+</body>
+</html>
