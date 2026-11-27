@@ -2,9 +2,11 @@
 
 Experiment 1 (random vs random, is the harness fair?) was run first, on its own. Experiment 10 (learned
 weights) is optional and not run. Game counts follow the master plan where time allowed: 1,000 games for
-fast baseline matchups, 200 to 400 for search matchups (about +-7 to +-5 points at a 95% interval).
+fast baseline matchups (2, 3), 400 for the planner (4), and 100 to 200 for MCTS matchups: 20 MCTS processes ran
+this 16 GB laptop out of memory, so search runs use 14 processes and the counts were cut to finish before the
+deadline (about +-10 to +-7 points at a 95% interval).
 
-Use (from the repo root, plugged in; about 3 hours for every experiment on 20 processes):
+Use (from the repo root, plugged in; about 2.5 hours for every experiment on 14 processes):
     python -m experiments.run_experiments              # every experiment, in the order below
     python -m experiments.run_experiments --only 2 4   # some experiments
     python -m experiments.run_experiments --plot-only  # redraw the plots from the CSVs already saved
@@ -36,22 +38,22 @@ EXPERIMENTS = {
         ("planner", "heuristic", 400, {}),
     ]),
     5: ("Experiment 5: does deeper search help?", [
-        ("mcts_k1", "heuristic", 400, {}),
+        ("mcts_k1", "heuristic", 200, {}),
         ("mcts_k1", "planner", 200, {}),
     ]),
     6: ("Experiment 6: MCTS against the official agents on their own decks", [
-        ("mcts_k1", name, 200, {"deck_b": deck}) for name, deck in OFFICIAL_DECKS.items()
+        ("mcts_k1", name, 100, {"deck_b": deck}) for name, deck in OFFICIAL_DECKS.items()
     ]),
     8: ("Experiment 8: does the opponent model matter?", [
-        ("mcts_k1", "heuristic", 200, {"settings_a": {"mode": "placeholder"}, "label_a": "mcts_k1 placeholder"}),
-        ("mcts_k1", "heuristic", 200, {"settings_a": {"mode": "inferred"}, "label_a": "mcts_k1 inferred"}),
+        ("mcts_k1", "heuristic", 100, {"settings_a": {"mode": "placeholder"}, "label_a": "mcts_k1 placeholder"}),
+        ("mcts_k1", "heuristic", 100, {"settings_a": {"mode": "inferred"}, "label_a": "mcts_k1 inferred"}),
     ]),
     7: ("Experiment 7: does reasoning about hidden cards help?", [
-        ("mcts_k8", "mcts_k1", 200, {}),
+        ("mcts_k8", "mcts_k1", 100, {}),
     ]),
     9: ("Experiment 9: how does strength scale with time?", [
-        ("mcts_k1", "heuristic", 400, {"settings_a": {"budget_s": 0.25}, "label_a": "mcts_k1 0.25 s"}),
-        ("mcts_k1", "heuristic", 200, {"settings_a": {"budget_s": 4.0}, "label_a": "mcts_k1 4 s"}),
+        ("mcts_k1", "heuristic", 200, {"settings_a": {"budget_s": 0.25}, "label_a": "mcts_k1 0.25 s"}),
+        ("mcts_k1", "heuristic", 100, {"settings_a": {"budget_s": 4.0}, "label_a": "mcts_k1 4 s"}),
     ]),
 }
 
