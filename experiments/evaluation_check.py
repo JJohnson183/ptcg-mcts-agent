@@ -16,7 +16,7 @@ import random
 import time
 
 from agents.registry import make_agent
-from experiments.quick_match import load_deck, wilson
+from experiments.harness import load_deck, wilson_interval
 from ptcg.engine import SafeAgent, play_game
 from ptcg.evaluation import evaluate
 
@@ -94,7 +94,7 @@ def print_summary(results: list[dict], seconds: float) -> None:
         if games == 0:
             print(f"{turn:>10} | no games reached it")
             continue
-        low, high = wilson(wins, games)
+        low, high = wilson_interval(wins, games)
         mark = "  <- check" if turn == CHECK_TURN else ""
         print(f"{turn:>10} | {wins / games:>17.1%} | {low:>8.1%} to {high:.1%} | {games}{mark}")
 
