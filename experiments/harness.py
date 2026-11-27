@@ -5,7 +5,7 @@ both bots go through SafeAgent, and A's win rate is printed with a Wilson 95% in
 
 Use (from the repo root):
     python -m experiments.harness random random 1000
-    python -m experiments.harness heuristic random 200 --deck-b dragapult_ex
+    python -m experiments.harness heuristic random 200 --deck-b dragapult_ex --folder experiment_2
 """
 
 import argparse
@@ -189,8 +189,11 @@ def print_summary(rows: list[dict], path: Path, seconds: float) -> None:
 
 def run_matchup(agent_a: str, agent_b: str, games: int, deck_a: str = "mega_lucario_ex",
                 deck_b: str = "mega_lucario_ex", settings_a: dict | None = None, settings_b: dict | None = None,
-                processes: int = max(1, multiprocessing.cpu_count() - 2)) -> list[dict]:
-    """Play games between two registry agents in a process pool, write the CSV, print the summary, return the rows."""
+                processes: int = max(1, multiprocessing.cpu_count() - 2), folder: str = "") -> list[dict]:
+    """Play games between two registry agents in a process pool, write the CSV, print the summary, return the rows.
+
+    The CSV goes in results/<folder>/, or results/ itself when folder is empty.
+    """
     # 1) Draw a fresh seed per game, so repeat runs of a matchup don't replay the same randomness
     settings_a = settings_a or {}
     settings_b = settings_b or {}
@@ -207,7 +210,7 @@ def run_matchup(agent_a: str, agent_b: str, games: int, deck_a: str = "mega_luca
 
     # 3) Save one row per game under a timestamped name, so a new run never overwrites an old one
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    path = RESULTS_DIR / f"{agent_a}_vs_{agent_b}_{stamp}.csv"
+    path = RESULTS_DIR / folder / f"{agent_a}_vs_{agent_b}_{stamp}.csv"
     write_rows(rows, path)
     print_summary(rows, path, seconds)
     return rows
@@ -223,8 +226,10 @@ def main():
     parser.add_argument("--deck-a", default="mega_lucario_ex")
     parser.add_argument("--deck-b", default="mega_lucario_ex")
     parser.add_argument("--processes", type=int, default=max(1, multiprocessing.cpu_count() - 2))
+    parser.add_argument("--folder", default="", help="subfolder of results/ for the CSV, such as experiment_1")
     args = parser.parse_args()
-    run_matchup(args.agent_a, args.agent_b, args.games, args.deck_a, args.deck_b, processes=args.processes)
+    run_matchup(args.agent_a, args.agent_b, args.games, args.deck_a, args.deck_b, processes=args.processes,
+                folder=args.folder)
 
 if __name__ == "__main__":
     main()
