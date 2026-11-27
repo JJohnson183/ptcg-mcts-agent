@@ -31,5 +31,14 @@ class TestRegistry:
 
     def test_settings_reach_mcts(self):
         """Verify that make_agent passes sweep settings to an MCTS agent of the named K."""
-        bot = make_agent("mcts_k4", LUCARIO, [LUCARIO], budget_s=0.25, c=2.0, cutoff="own_turn", leaf="eval_only")
-        assert (bot.guesses, bot.budget_s, bot.c, bot.cutoff, bot.leaf) == (4, 0.25, 2.0, "own_turn", "eval_only")
+        bot = make_agent("mcts_k4", LUCARIO, [LUCARIO], budget_s=0.25, c=2.0, cutoff="own_turn", leaf="eval_only",
+                         mode="inferred")
+        assert (bot.guesses, bot.budget_s, bot.c, bot.cutoff, bot.leaf, bot.mode) == \
+            (4, 0.25, 2.0, "own_turn", "eval_only", "inferred")
+        assert bot.heuristic.mode == "inferred"  # the attack simulation uses the same opponent model
+
+    # Experiment 8 (opponent model) sets the dealer mode on every agent, the heuristic included
+    def test_mode_reaches_heuristic_and_planner(self):
+        """Verify that make_agent passes the dealer mode to the heuristic and the planner."""
+        assert make_agent("heuristic", LUCARIO, [LUCARIO], mode="placeholder").mode == "placeholder"
+        assert make_agent("planner", LUCARIO, [LUCARIO], mode="inferred").mode == "inferred"

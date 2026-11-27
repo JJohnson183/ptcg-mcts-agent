@@ -27,8 +27,14 @@ AGENTS: dict[str, Callable[[list[int], list[list[int]]], Agent]] = {
 
 
 def make_agent(name: str, my_deck: list[int], opp_lists: list[list[int]], **settings) -> Agent:
-    """Return a new agent by registry name; settings (e.g. budget_s=0.25, c=2.0) go to MCTS and planner agents."""
+    """Return a new agent by registry name.
+
+    settings go to the agents that use them: budget_s, c, cutoff, leaf (search agents) and mode (make_guess's
+    opponent model: "known", "inferred" or "placeholder"; for "inferred", opp_lists is the candidate library).
+    """
     if settings:
+        if name in ("heuristic", "heuristic_nosim"):
+            return HeuristicAgent(my_deck, opp_lists, simulate=name == "heuristic", mode=settings.get("mode", "known"))
         if name.startswith("mcts_k"):
             return MCTSAgent(my_deck, opp_lists, guesses=int(name[len("mcts_k"):]), **settings)
         if name == "planner":

@@ -12,7 +12,8 @@ MAX_ATTACK_FOLLOW_UP = 20  # sub-choices to answer after an attack before readin
 
 #===================== Attack simulation ====================#
 
-def simulate_attacks(obs: dict, observation: Observation, my_deck: list[int], opp_lists: list[list[int]]) -> dict:
+def simulate_attacks(obs: dict, observation: Observation, my_deck: list[int], opp_lists: list[list[int]],
+                     mode: str = "known") -> dict:
     """Return {attackId: (damage dealt, prizes taken)} by playing each attack once on one guess of the hidden cards."""
     board = Board(observation)
     attacks = [(i, o) for i, o in enumerate(board.select.option) if o.type == OptionType.ATTACK]
@@ -21,7 +22,7 @@ def simulate_attacks(obs: dict, observation: Observation, my_deck: list[int], op
 
     results = {}
     me = board.me_index
-    with open_search(obs, my_deck, opp_lists) as root:
+    with open_search(obs, my_deck, opp_lists, mode) as root:
         for index, option in attacks:
             # 1) Step the attack, then answer our follow-up choices until the turn passes or the game ends
             state = try_step(root.searchId, [index])
@@ -54,10 +55,11 @@ def simulate_attacks(obs: dict, observation: Observation, my_deck: list[int], op
 class HeuristicAgent:
     """Reflex agent: scores every option and plays the best ones. A class so it can be sent to worker processes."""
 
-    def __init__(self, my_deck: list[int], opp_lists: list[list[int]], simulate: bool = True):
+    def __init__(self, my_deck: list[int], opp_lists: list[list[int]], simulate: bool = True, mode: str = "known"):
         self.my_deck = list(my_deck)
         self.opp_lists = [list(d) for d in opp_lists]
         self.simulate = simulate
+        self.mode = mode  # make_guess's opponent model for the attack simulation
 
     def __call__(self, obs: dict) -> list[int]:
         """Return the indexes of the options to play (or our 60 cards when the engine asks for a deck)."""
@@ -70,7 +72,7 @@ class HeuristicAgent:
         simulated = None
         if (self.simulate and obs["select"]["type"] == SelectType.MAIN
                 and any(o["type"] == OptionType.ATTACK for o in obs["select"]["option"])):
-            simulated = simulate_attacks(obs, observation, self.my_deck, self.opp_lists)
+            simulated = simulate_attacks(obs, observation, self.my_deck, self.opp_lists, self.mode)
         return pick(observation.select, score_options(observation, simulated))
 
 

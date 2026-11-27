@@ -32,11 +32,15 @@ def try_step(search_id: int, selection: list[int]) -> SearchState | None:
 
 
 @contextmanager
-def open_search(obs: dict, my_deck: list[int], opp_lists: list[list[int]]):
-    """Start a search on one guess of the hidden cards and always free it with search_end, even on an error."""
+def open_search(obs: dict, my_deck: list[int], opp_lists: list[list[int]], mode: str = "known"):
+    """Start a search on one guess of the hidden cards and always free it with search_end, even on an error.
+
+    mode is make_guess's opponent model: "known" (opp_lists[0] is their list), "inferred" (pick from opp_lists
+    by the cards seen) or "placeholder" (stand-in cards), once Workstream A's dealer supports them.
+    """
     # 1) search_begin needs the class form of the exact observation the agent was given
     observation = to_observation_class(obs) if isinstance(obs, dict) else obs
-    root = search_begin(observation, **make_guess(obs, my_deck, opp_lists))
+    root = search_begin(observation, **make_guess(obs, my_deck, opp_lists, mode=mode))
     try:
         yield root
     finally:

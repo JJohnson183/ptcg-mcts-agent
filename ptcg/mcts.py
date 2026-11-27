@@ -211,7 +211,8 @@ def should_search(select) -> bool:
 
 
 def choose(obs: dict, my_deck: list[int], opp_lists: list[list[int]], guesses: int = 1, budget_s: float = 1.0,
-           c: float = 1.0, cutoff: str = "opp_turn", leaf: str = "playout", stats: dict | None = None) -> list[int] | None:
+           c: float = 1.0, cutoff: str = "opp_turn", leaf: str = "playout", stats: dict | None = None,
+           mode: str = "known") -> list[int] | None:
     """Return the selection with the most root visits summed over K determinized trees, or None if nothing was visited."""
     observation = to_observation_class(obs)
     root_player = observation.current.yourIndex
@@ -223,7 +224,7 @@ def choose(obs: dict, my_deck: list[int], opp_lists: list[list[int]], guesses: i
     # 1) One tree per guess of the hidden cards, each with an equal share of the time
     for _ in range(guesses):
         deadline = time.perf_counter() + budget_s / guesses
-        with open_search(obs, my_deck, opp_lists) as start:
+        with open_search(obs, my_deck, opp_lists, mode) as start:
             root = Node(start, last_turn)
             root.terminal = False  # the root is the decision being made, whatever turn it is
             while True:

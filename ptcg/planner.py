@@ -26,7 +26,7 @@ def should_plan(select) -> bool:
 
 
 def plan(obs: dict, my_deck: list[int], opp_lists: list[list[int]],
-         guesses: int = 4, budget_s: float = 1.0, cutoff: str = "opp_turn") -> list[int]:
+         guesses: int = 4, budget_s: float = 1.0, cutoff: str = "opp_turn", mode: str = "known") -> list[int]:
     """Return the main-phase option ([index]) with the best average Eval at the cutoff over K guesses."""
     # 1) Heuristic scores break ties and order the options
     observation = to_observation_class(obs)
@@ -42,7 +42,7 @@ def plan(obs: dict, my_deck: list[int], opp_lists: list[list[int]],
     for k in range(guesses):
         if k > 0 and time.perf_counter() >= deadline:
             break
-        with open_search(obs, my_deck, opp_lists) as root:
+        with open_search(obs, my_deck, opp_lists, mode) as root:
             for i in options:
                 state = try_step(root.searchId, [i])
                 if state is None:

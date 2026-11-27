@@ -14,7 +14,7 @@ class MCTSAgent:
     """Utility-based agent with K-guess MCTS. Picklable for worker processes; settings are the sweep's knobs."""
 
     def __init__(self, my_deck: list[int], opp_lists: list[list[int]], guesses: int = 1, budget_s: float = 1.0,
-                 c: float = 1.0, cutoff: str = "opp_turn", leaf: str = "playout"):
+                 c: float = 1.0, cutoff: str = "opp_turn", leaf: str = "playout", mode: str = "known"):
         self.my_deck = list(my_deck)
         self.opp_lists = [list(d) for d in opp_lists]
         self.guesses = guesses
@@ -22,7 +22,8 @@ class MCTSAgent:
         self.c = c
         self.cutoff = cutoff
         self.leaf = leaf
-        self.heuristic = HeuristicAgent(my_deck, opp_lists)
+        self.mode = mode  # make_guess's opponent model: known, inferred or placeholder
+        self.heuristic = HeuristicAgent(my_deck, opp_lists, mode=mode)
         self.stats = {}  # searches and iterations, for measuring speed
 
     def __call__(self, obs: dict) -> list[int]:
@@ -35,9 +36,9 @@ class MCTSAgent:
 
         # 1) Search; 2) fall back to the planner (main phase) or the heuristic if the search found nothing
         answer = choose(obs, self.my_deck, self.opp_lists, self.guesses, self.budget_s,
-                        self.c, self.cutoff, self.leaf, self.stats)
+                        self.c, self.cutoff, self.leaf, self.stats, self.mode)
         if answer is not None:
             return answer
         if should_plan(select):
-            return plan(obs, self.my_deck, self.opp_lists, 1, self.budget_s, self.cutoff)
+            return plan(obs, self.my_deck, self.opp_lists, 1, self.budget_s, self.cutoff, self.mode)
         return self.heuristic(obs)
