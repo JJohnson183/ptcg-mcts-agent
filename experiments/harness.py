@@ -6,6 +6,7 @@ both bots go through SafeAgent, and A's win rate is printed with a Wilson 95% in
 Use (from the repo root):
     python -m experiments.harness random random 1000
     python -m experiments.harness heuristic random 200 --deck-b dragapult_ex --folder experiment_2
+    python -m experiments.harness mcts_k1 heuristic 400 --budget 4 --mode inferred --folder experiment_9
 """
 
 import argparse
@@ -227,9 +228,19 @@ def main():
     parser.add_argument("--deck-b", default="mega_lucario_ex")
     parser.add_argument("--processes", type=int, default=max(1, multiprocessing.cpu_count() - 2))
     parser.add_argument("--folder", default="", help="subfolder of results/ for the CSV, such as experiment_1")
+    parser.add_argument("--mode", choices=["known", "inferred", "placeholder"],
+                        help="agent A's guess at the opponent's deck (default: the agent's own, known)")
+    parser.add_argument("--budget", type=float, help="agent A's seconds per move, for the planner and MCTS agents")
     args = parser.parse_args()
-    run_matchup(args.agent_a, args.agent_b, args.games, args.deck_a, args.deck_b, processes=args.processes,
-                folder=args.folder)
+
+    # Only the flags given become settings, so leaving them out keeps each agent's own defaults
+    settings_a = {}
+    if args.mode is not None:
+        settings_a["mode"] = args.mode
+    if args.budget is not None:
+        settings_a["budget_s"] = args.budget
+    run_matchup(args.agent_a, args.agent_b, args.games, args.deck_a, args.deck_b, settings_a=settings_a,
+                processes=args.processes, folder=args.folder)
 
 if __name__ == "__main__":
     main()
