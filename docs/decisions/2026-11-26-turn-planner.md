@@ -19,10 +19,11 @@ make_agent("planner", my_deck, opp_lists, budget_s=1.0)           # by name, wit
 `python -m experiments.quick_match planner heuristic 200` (Lucario mirror, 0.5 s budget, K = 4):
 - 111/200 = 55.5% wins, Wilson 95% CI 48.6% to 62.2%, 0 fallbacks, 0.24 s mean per decision.
 - With the real dealer, official run on main (2026-11-27): 101/200 = 50.5% (43.6% to 57.4%), no edge.
-- **Not a clear win yet:** the interval includes 50%. Expected with the placeholder `evaluate` (prize lead only), which gives one-turn lookahead almost no signal; rerun once A's weighted evaluation lands (no planner change needed).
+- With A's real `evaluate` (weighted features, on main since PR #4), official run 2026-11-27: **120/200 = 60.0% (53.1% to 66.5%)**, 0 fallbacks: the planner now beats the heuristic. No planner change was needed.
+- Why the jump: with the prize-only placeholder most options led to the same prize count one turn later, so the planner mostly fell back to the heuristic's order. The real evaluation tells those boards apart (Energy toward attacks, knockout threats, Bench).
 
 ## Watch out for
 - With the placeholder dealer (`mode="placeholder"`) all K guesses are identical, so K > 1 only adds samples of the engine's own randomness (shuffles, coin flips), not of hidden cards. The real dealer, on main since 2026-11-27, reshuffles hidden cards for every guess.
 
 ## Open
-- Rerun against the heuristic with A's real `evaluate` and dealer.
+- Against MCTS K = 1 with the real evaluation it is even (MCTS 51.0%, 41.3% to 60.6%, over 100 games); a longer run would say whether MCTS's deeper search still adds anything over one turn of lookahead.

@@ -43,10 +43,10 @@ Merged to main: the real dealer (PR #1). Still being built by Jordan: weighted e
 |---|---|---|
 | Decks | all four decks start with errorType 0 | done (`tests/test_decks.py`) |
 | Heuristic | 0 illegal answers, no empty bench with a Basic in hand, ≥80% vs random over 200 | done: 96.5% (93.0% to 98.3%), 0 fallbacks |
-| Turn planner | beats the heuristic over 200 | 55.5% (48.6% to 62.2%): not significant with the placeholder evaluation |
+| Turn planner | beats the heuristic over 200 | done with the real evaluation: 60.0% (53.1% to 66.5%); was 50.5% to 55.5% with the placeholder |
 | MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games (placeholder dealer); 59.0% (52.1% to 65.6%) over 200 with the real dealer |
-| MCTS K = 8 vs K = 1 | K = 8 wins | not yet: 46.0% (36.6% to 55.7%) head to head at 1 s; in the sweep K = 8 only matches K = 1 when given 4 s (60% each vs the heuristic) |
-| Sweeps | K, time, c, cutoff, leaf | done (screens, 100 games per row): defaults kept (K = 1, 1 s, c = 1, playout); see below and `docs/decisions/2026-11-27-mcts-sweeps.md` |
+| MCTS K = 8 vs K = 1 | K = 8 wins | not met: 46.0% (36.6% to 55.7%) head to head at 1 s with both evaluations; with the real evaluation more guesses break even against the heuristic but don't add strength |
+| Sweeps | K, time, c, cutoff, leaf | done with both evaluations, leaders confirmed over 200 games: defaults kept (K = 1, 1 s, c = 1, playout); see below and `docs/decisions/2026-11-27-mcts-sweeps.md` |
 
 ## Official B checks on main (2026-11-27)
 `python -m experiments.b_checks` after merging Jordan's real dealer and B (PR #2). Lucario mirror, seats alternated, both bots in `SafeAgent`, known decklist unless noted, prize-only placeholder `evaluate`.
@@ -77,6 +77,22 @@ Read: the heuristic and MCTS K=1 pass (MCTS significantly, once pooled over 400 
 
 Read: the defaults are the best or tied at every axis; time past 0.25 s adds little; extra guesses cost strength at a fixed 1 s and only catch up with 4 s. The default pooled over 500 real-dealer games: 57.6% (53.2% to 61.9%).
 
+## B checks and sweeps with the real evaluation (2026-11-27)
+After Jordan's evaluation (PR #4). Same setup as above: Lucario mirror, real dealer, 0 fallbacks on every row.
+
+| Check | Games | Prize-only eval | Real eval | 95% CI (real eval) |
+|---|---|---|---|---|
+| heuristic vs random | 200 | 98.0% | 96.0% | 92.3% to 98.0% |
+| planner vs heuristic | 200 | 50.5% | **60.0%** | 53.1% to 66.5% |
+| MCTS K=1 vs heuristic | 200 | 55.5% | **63.5%** | 56.6% to 69.9% |
+| MCTS K=1 vs planner | 100 | 53.0% | 51.0% | 41.3% to 60.6% |
+| MCTS K=8 vs MCTS K=1 | 100 | 46.0% | 46.0% | 36.6% to 55.7% |
+| MCTS K=1, inferred list, vs heuristic | 100 | 57.0% | 61.0% | 51.2% to 70.0% |
+
+Sweeps (100 games per row against the heuristic): time 0.25 / 1 / 4 s: 58 / 56 / 62%; K=4 65%, K=8 61%, K=8 at 4 s 57%; c=0.5 68%, c=2.0 62%; eval-only leaf 58%. Confirmed over 200: c=0.5 63.0%, K=4 61.0%, K=4 with c=0.5 57.5%. Pooled over 300 games: default 61.0% (55.4% to 66.3%), c=0.5 64.7% (59.1% to 69.9%), K=4 62.3% (56.7% to 67.6%), no significant difference, so the defaults stay.
+
+Read: the real evaluation is what the search agents were missing. The planner goes from no edge to a clear win, MCTS gains about 5 points, and extra guesses stop costing strength. MCTS and the planner are now even, so with this evaluation one turn of lookahead captures most of the gain.
+
 ## Search time budgets
 Measured `search_step` speed is 7,400 to 9,000 per second. A heuristic game takes about 0.08 s, so playouts are cheap. Defaults: planner 0.5 s per main-phase decision with K = 4; MCTS 1 s per searched decision split across the K trees. About 50 searched decisions per game, so an MCTS game takes about a minute in one process; 100 games on 20 processes take about 5 minutes. Run plugged in.
 
@@ -101,4 +117,6 @@ What happened in the first B session, in order, so both of us can see how the re
 1. **Merged with Jordan's dealer.** Pulled main (real dealer, PR #1) into `feature/agents`; every test passed with no B change. Merged B into main as PR #2.
 2. **Official B checks on main** (`experiments/b_checks.py`, table above): heuristic 98.0% vs random; MCTS K = 1 57.3% (52.4% to 62.0%) vs the heuristic over 400 pooled games; planner 50.5% and K = 8 46.0%, no edge; inferring the opponent's list costs nothing measurable.
 3. **Sweeps.** Added `experiments/sweep.py` and screened time, guesses, c and leaf (100 games per row): defaults kept; see `docs/decisions/2026-11-27-mcts-sweeps.md`. Opened PR #3.
-4. **Jordan's real evaluation landed** (PR #4, ten weighted features through tanh). Every result above used the prize-only placeholder, so the checks and sweeps are rerun on it next.
+4. **Jordan's real evaluation landed** (PR #4, ten weighted features through tanh). Merged main into `feature/b-sweeps` (164 tests pass) and merged PR #3.
+5. **Reruns on the real evaluation:** official checks and all sweep grids (tables above). The planner now beats the heuristic (60.0%) and MCTS rises to 63.5%. The two sweep leaders (c = 0.5, K = 4) were confirmed over 200 games and fell back toward the default, so the defaults stay.
+6. **Fixed** `b_checks` and `sweep` crashing on the `≥` sign when output is redirected to a file on Windows (PR #5).
