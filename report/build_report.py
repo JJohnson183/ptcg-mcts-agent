@@ -60,7 +60,8 @@ CELL = ParagraphStyle("cell", fontName="Serif", fontSize=10, leading=12, textCol
 CELL_BOLD = ParagraphStyle("cellb", parent=CELL, fontName="Serif-Bold")
 REF = ParagraphStyle("ref", parent=BODY, fontSize=11, leading=13.2, leftIndent=24, firstLineIndent=-24, alignment=0)
 
-GROUP = "[Group number]"  # Fill in before submitting
+GROUP = "Team AJ"
+TITLE_TEXT = "Pokemon TCG Monte Carlo Search Tree Agent"
 AUTHORS = "Arriza Wibowo and Jordan Johnson"
 COURSE = "CS 5820 Artificial Intelligence, Western Michigan University"
 DATE = "November 28, 2026"
@@ -298,8 +299,7 @@ def build(results: Results, out: Path):
 
     # ---------- Cover page ----------
     story.append(Spacer(1, 0.6 * inch))
-    story.append(Paragraph("Planning Under Hidden Cards: Monte Carlo Tree Search with Determinization for the "
-                           "Pok&eacute;mon Trading Card Game", TITLE))
+    story.append(Paragraph(TITLE_TEXT, TITLE))
     story.append(Paragraph(f"{GROUP}", CENTER))
     story.append(Paragraph(AUTHORS, CENTER))
     story.append(Paragraph(COURSE, CENTER))
@@ -650,7 +650,7 @@ def build(results: Results, out: Path):
         canvas.restoreState()
 
     doc = SimpleDocTemplate(str(out), pagesize=letter, leftMargin=inch, rightMargin=inch, topMargin=inch,
-                            bottomMargin=inch, title="Planning Under Hidden Cards", author=AUTHORS)
+                            bottomMargin=inch, title=TITLE_TEXT, author=AUTHORS)
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 #===================== Text that depends on results ====================#
