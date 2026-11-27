@@ -96,3 +96,9 @@ What happened in the first B session, in order, so both of us can see how the re
 8. **Ready for Jordan's commits.** Tested B against his `feature/dealer` branch in a scratch worktree: all tests passed with no B changes. Threaded the dealer's `mode` (known, inferred, placeholder) through every agent and `quick_match --mode`; added `experiments/b_checks.py` to rerun every check in one command.
 9. **Previews on Jordan's dealer.** MCTS K = 1 against the heuristic: 59.0% (52.1% to 65.6%), same strength as on the placeholder. K = 8 against K = 1: 46.0% (36.6% to 55.7%), no gain; likely the 1 s budget split eight ways plus the prize-only evaluation.
 10. **Explainer.** Wrote a box-by-box explanation of the master plan diagram as a PDF (kept outside the repo).
+
+## Session log (2026-11-27)
+1. **Merged with Jordan's dealer.** Pulled main (real dealer, PR #1) into `feature/agents`; every test passed with no B change. Merged B into main as PR #2.
+2. **Official B checks on main** (`experiments/b_checks.py`, table above): heuristic 98.0% vs random; MCTS K = 1 57.3% (52.4% to 62.0%) vs the heuristic over 400 pooled games; planner 50.5% and K = 8 46.0%, no edge; inferring the opponent's list costs nothing measurable.
+3. **Sweeps.** Added `experiments/sweep.py` and screened time, guesses, c and leaf (100 games per row): defaults kept; see `docs/decisions/2026-11-27-mcts-sweeps.md`. Opened PR #3.
+4. **Jordan's real evaluation landed** (PR #4, ten weighted features through tanh). Every result above used the prize-only placeholder, so the checks and sweeps are rerun on it next.
