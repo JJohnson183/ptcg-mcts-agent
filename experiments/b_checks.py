@@ -10,6 +10,7 @@ Use (from the repo root, plugged in; about 35 minutes for everything on 20 proce
 """
 
 import argparse
+import sys
 import time
 from pathlib import Path
 
@@ -37,6 +38,8 @@ def main():
     parser.add_argument("--scale", type=float, default=1.0, help="multiply every game count (e.g. 0.5)")
     parser.add_argument("--processes", type=int, default=20)
     args = parser.parse_args()
+    # Output piped to a file on Windows defaults to cp1252, which can't print signs like ≥
+    sys.stdout.reconfigure(encoding="utf-8")
 
     # 1) Run each selected check
     rows = []
