@@ -8,12 +8,12 @@ Branch `feature/agents`, built on main at `d7e32cb`. Written 2026-11-26.
 | Safe wrapper | `ptcg/engine.py` `SafeAgent(agent_fn)`, `.fallbacks` | The master plan's `safe()` became a class. Fallback = first `maxCount` options |
 | Game loop | `ptcg/engine.py` `play_game(a, b, deck_a, deck_b, a_is_player0) -> (result_seat, decisions, turns)` | Finishes the battle in `finally` |
 | Lookups | `CARDS_BY_ID`, `ATTACKS_BY_ID` in `ptcg/engine.py` | |
-| Dealer (placeholder) | `ptcg/dealer.py` `make_guess(obs, my_deck, opp_lists, mode="known")` | Every hidden card is Water Energy, one Snover per deck; deterministic |
+| Dealer (real, merged 2026-11-27) | `ptcg/dealer.py` `make_guess(obs, my_deck, opp_lists, mode="known")` | Decklist minus seen cards, reshuffled per guess; modes known, inferred, placeholder (`docs/decisions/2026-11-26-hidden-card-dealer.md`) |
 | Evaluation (placeholder) | `ptcg/evaluation.py` `evaluate(observation, player)` | ±1 finished, 0 draw or setup, else `tanh(prize lead / 3)` |
 | Engine speed | `experiments/engine_speed.py`, `docs/decisions/2026-11-25-engine-speed.md` | 7,400 to 9,000 `search_step`/s plugged in |
 | Decks | `decks/*.csv` | Mega Lucario ex (ours), Dragapult ex, Iono, Mega Abomasnow ex, sample |
 
-Still being built by Jordan on his branches: real dealer (`feature/dealer`), weighted evaluation, harness (CSV, Wilson, plots), human play loop, experiments 1 to 10.
+Merged to main: the real dealer (PR #1). Still being built by Jordan: weighted evaluation, harness (CSV, Wilson, plots), human play loop, experiments 1 to 10.
 
 ## Decisions inherited from the repo (and differences from the master plan)
 - `SafeAgent` class instead of a `safe()` function.
@@ -44,8 +44,8 @@ Still being built by Jordan on his branches: real dealer (`feature/dealer`), wei
 | Decks | all four decks start with errorType 0 | done (`tests/test_decks.py`) |
 | Heuristic | 0 illegal answers, no empty bench with a Basic in hand, ≥80% vs random over 200 | done: 96.5% (93.0% to 98.3%), 0 fallbacks |
 | Turn planner | beats the heuristic over 200 | 55.5% (48.6% to 62.2%): not significant with the placeholder evaluation |
-| MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games; 59.0% (52.1% to 65.6%) over 200 on Jordan's dealer branch |
-| MCTS K = 8 vs K = 1 | K = 8 wins | blocked on main (placeholder guesses are all the same); preview on Jordan's dealer branch: 46.0% (36.6% to 55.7%) |
+| MCTS K = 1 | beats the heuristic over about 100 | done: 59.3% (53.7% to 64.7%) over 300 games (placeholder dealer); 59.0% (52.1% to 65.6%) over 200 with the real dealer |
+| MCTS K = 8 vs K = 1 | K = 8 wins | not yet: 46.0% (36.6% to 55.7%) with the real dealer at 1 s; time and K sweeps next |
 | Sweeps | K, time, c, cutoff, leaf | cutoff screened (two full rounds: 54.0%, no gain); the rest next. `quick_match` flags `--budget --c --cutoff --leaf --mode` |
 
 ## Search time budgets

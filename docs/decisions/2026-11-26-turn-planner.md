@@ -21,7 +21,7 @@ make_agent("planner", my_deck, opp_lists, budget_s=1.0)           # by name, wit
 - **Not a clear win yet:** the interval includes 50%. Expected with the placeholder `evaluate` (prize lead only), which gives one-turn lookahead almost no signal; rerun once A's weighted evaluation lands (no planner change needed).
 
 ## Watch out for
-- With the placeholder dealer all K guesses are identical, so K > 1 only adds samples of the engine's own randomness (shuffles, coin flips), not of hidden cards.
+- With the placeholder dealer (`mode="placeholder"`) all K guesses are identical, so K > 1 only adds samples of the engine's own randomness (shuffles, coin flips), not of hidden cards. The real dealer, on main since 2026-11-27, reshuffles hidden cards for every guess.
 
 ## Open
 - Rerun against the heuristic with A's real `evaluate` and dealer.
