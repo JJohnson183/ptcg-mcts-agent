@@ -295,6 +295,9 @@ def build(results: Results, out: Path):
         "e9f": R.get(9, "mcts_k1 4 s", "heuristic"),
     }
     t = {key: result_text(value) for key, value in e.items()}
+    # Short forms for use inside parentheses in running text, such as "60.5% over 200 games"
+    t.update({key + "s": "pending" if value is None else f"{pct(value['rate'])} over {value['games']:,} games"
+              for key, value in e.items()})
     replaced, games_total = R.replaced()
 
     # ---------- Cover page ----------
@@ -544,7 +547,7 @@ def build(results: Results, out: Path):
         ["9", "Does more time help?", "MCTS 0.25 s vs heuristic", t["e9q"]],
         ["", "", "MCTS 1 s vs heuristic", t["e5h"]],
         ["", "", "MCTS 4 s vs heuristic", t["e9f"]],
-    ], [0.3, 1.85, 2.3, 2.05], "Table 4. Experiments 1 to 9, from the harness CSVs.")
+    ], [0.3, 1.55, 2.25, 2.4], "Table 4. Experiments 1 to 9, from the harness CSVs.")
     figure(FIGURES / "all_matchups.png", 6.4, "Figure 3. Every matchup in Table 4: the dot is A's win rate and the "
            "band its 95% interval; the line marks 50%.")
     h2("5.2 Results by experiment")
@@ -670,8 +673,8 @@ ABSTRACT = (
     "part of that gap: the one-turn planner beats the heuristic {e4} and MCTS beats it {e5h}. An ablation shows the "
     "weighted evaluation function is what lets search add strength, while more guesses of the hidden cards and "
     "more thinking time add little at our budgets. Against the organizers' official agents, MCTS plays the Lucario "
-    "pilot evenly ({e6l}) and beats the Dragapult ex and Iono's agents, but loses clearly to Mega Abomasnow ex "
-    "({e6a}). We select MCTS with one guess and 1 second per decision as our best agent."
+    "pilot evenly ({e6ls}) and beats the Dragapult ex and Iono's agents, but loses clearly to Mega Abomasnow ex "
+    "({e6as}). We select MCTS with one guess and 1 second per decision as our best agent."
 )
 
 RESULTS_TEXT = [
@@ -716,9 +719,9 @@ RESULTS_TEXT = [
 
 FINDINGS_TEXT = [
     "<b>1. Search adds strength on top of hand-written knowledge.</b> Every step of the ladder that adds lookahead "
-    "beats the step below it: the heuristic beats random ({e2}), the planner beats the heuristic ({e4}) and MCTS "
-    "beats the heuristic ({e5h}). Most tellingly, the organizers' hand-tuned Lucario pilot beats our heuristic "
-    "clearly ({e3}) but plays MCTS evenly ({e6l}): search on top of simple rules matched rules written by experts. "
+    "beats the step below it: the heuristic beats random ({e2s}), the planner beats the heuristic ({e4s}) and MCTS "
+    "beats the heuristic ({e5hs}). Most tellingly, the organizers' hand-tuned Lucario pilot beats our heuristic "
+    "clearly ({e3s}) but plays MCTS evenly ({e6ls}): search on top of simple rules matched rules written by experts. "
     "This is the course's argument for informed search, measured: the heuristic alone is a fixed policy, and using "
     "it as a guide inside a search turns the same knowledge into a stronger player.",
     "<b>2. The evaluation function is the main lever.</b> Swapping the prize-only evaluation for the weighted one, "
@@ -728,15 +731,15 @@ FINDINGS_TEXT = [
     "matters more than how far or how often it looks.",
     "<b>3. Realistic guesses of the hidden cards matter; more of them do not.</b> Dealing guesses from the real "
     "decklist instead of placeholder cards raised MCTS from {e8p} to {e5h} against the heuristic, and inferring the "
-    "decklist cost nothing ({e8i}). But eight guesses did not beat one ({e7}). Both results fit determinization's "
+    "decklist cost nothing ({e8is}). But eight guesses did not beat one ({e7s}). Both results fit determinization's "
     "known weakness: each guess is searched as if it were the truth, so better guesses help, while averaging many "
     "independent trees does not produce a plan that is robust to uncertainty {{ismcts}}.",
-    "<b>4. Limits are matchup-specific.</b> MCTS beats the Dragapult ex ({e6d}) and Iono's ({e6i}) agents but "
-    "loses to Mega Abomasnow ex ({e6a}), whose 350 HP outlasts our strongest attack. Search with a one-turn horizon "
+    "<b>4. Limits are matchup-specific.</b> MCTS beats the Dragapult ex ({e6ds}) and Iono's ({e6is}) agents but "
+    "loses to Mega Abomasnow ex ({e6as}), whose 350 HP outlasts our strongest attack. Search with a one-turn horizon "
     "plays each turn well but cannot plan a game-long strategy against a deck it is structurally behind.",
     "<b>Best method.</b> We choose <b>MCTS with determinization, K = 1 guess, 1 second per searched decision, c = "
     "1, and the weighted evaluation</b> as our final agent. It is tied for strongest in direct play: it beats the "
-    "heuristic and is level with the turn planner ({e5p}). It is the agent that matched the official Lucario pilot "
+    "heuristic and is level with the turn planner ({e5ps}). It is the agent that matched the official Lucario pilot "
     "and beat two of the other three official agents. It also keeps improving with more time (Experiment 9), "
     "while the planner's lookahead is fixed at one turn. The planner is the better choice only when time is very "
     "tight: it averages about 0.15 seconds per decision against MCTS's 0.65, for similar strength in the mirror.",
