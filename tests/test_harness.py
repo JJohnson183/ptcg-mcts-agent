@@ -147,7 +147,7 @@ class TestPlayOneGame:
     def test_row_has_csv_columns(self):
         """Verify that a real game's row has exactly the CSV columns, with its ids and seat filled in."""
         # SETUP
-        job = (3, 12345, "random", "random", "mega_lucario_ex", "mega_lucario_ex", {}, {})
+        job = (3, 12345, "random", "random", "mega_lucario_ex", "mega_lucario_ex", {}, {}, "")
 
         # TESTING
         row = play_one_game(job)
@@ -157,3 +157,16 @@ class TestPlayOneGame:
         assert row["game_id"] == 3
         assert row["seed"] == 12345
         assert row["a_seat"] == 1
+
+    # Runs of one agent with different settings would merge into one plot row without a label
+    def test_label_replaces_agent_a_name(self):
+        """Verify that a label replaces A's name in the row, so setting variants stay apart."""
+        # SETUP
+        job = (0, 7, "random", "random", "mega_lucario_ex", "mega_lucario_ex", {}, {}, "random 4 s")
+
+        # TESTING
+        row = play_one_game(job)
+
+        # ASSERT
+        assert row["agent_a"] == "random 4 s"
+        assert row["agent_b"] == "random"
