@@ -669,8 +669,9 @@ ABSTRACT = (
     "<b>Findings.</b> The heuristic beats random {e2} but loses to the official Lucario agent {e3}. Search closes "
     "part of that gap: the one-turn planner beats the heuristic {e4} and MCTS beats it {e5h}. An ablation shows the "
     "weighted evaluation function is what lets search add strength, while more guesses of the hidden cards and "
-    "more thinking time add little at our budgets. [[ABSTRACT: final sentence on official agents and best method "
-    "after the runs]]"
+    "more thinking time add little at our budgets. Against the organizers' official agents, MCTS plays the Lucario "
+    "pilot evenly ({e6l}) and beats the Dragapult ex and Iono's agents, but loses clearly to Mega Abomasnow ex "
+    "({e6a}). We select MCTS with one guess and 1 second per decision as our best agent."
 )
 
 RESULTS_TEXT = [
@@ -702,15 +703,59 @@ RESULTS_TEXT = [
     "deck from four candidates it wins {e8i}. Inferring cost nothing measurable; the two intervals overlap, and in "
     "the mirror match the inferred mode's first candidate is the right deck, so it is only tested once the "
     "opponent's cards could point to another list.",
-    "[[RESULTS 7 and 9]] Experiment 7: {e7}. Experiment 9: 0.25 s {e9q}; 4 s {e9f}.",
+    "<b>Experiment 7.</b> Eight guesses of the hidden cards do not beat one: MCTS with K = 8 wins {e7} against "
+    "MCTS with K = 1. With a fixed budget, each of the eight trees gets an eighth of the second, so each is much "
+    "shallower; and because of strategy fusion, averaging eight trees averages eight plans that each assume perfect "
+    "information instead of finding one plan that is robust to not knowing the cards. The settings sweeps agree "
+    "(Table 6): more guesses at most break even.",
+    "<b>Experiment 9.</b> Strength grows slowly with thinking time. Against the heuristic, MCTS wins {e9q} at 0.25 "
+    "seconds per decision, {e5h} at 1 second and {e9f} at 4 seconds. A sixteen-fold increase in time buys a few "
+    "points at most, and the neighbouring intervals overlap. The search is limited less by how many iterations it "
+    "runs than by what its one-turn horizon and evaluation function can see.",
 ]
 
 FINDINGS_TEXT = [
-    "[[FINDINGS: write after the runs]]",
+    "<b>1. Search adds strength on top of hand-written knowledge.</b> Every step of the ladder that adds lookahead "
+    "beats the step below it: the heuristic beats random ({e2}), the planner beats the heuristic ({e4}) and MCTS "
+    "beats the heuristic ({e5h}). Most tellingly, the organizers' hand-tuned Lucario pilot beats our heuristic "
+    "clearly ({e3}) but plays MCTS evenly ({e6l}): search on top of simple rules matched rules written by experts. "
+    "This is the course's argument for informed search, measured: the heuristic alone is a fixed policy, and using "
+    "it as a guide inside a search turns the same knowledge into a stronger player.",
+    "<b>2. The evaluation function is the main lever.</b> Swapping the prize-only evaluation for the weighted one, "
+    "with nothing else changed, lifted the planner from 50.5% to 60.0% and MCTS from 55.5% to 63.5% against the "
+    "heuristic (Table 5), larger gains than any search setting produced (Table 6) and larger than a sixteen-fold "
+    "increase in thinking time (Experiment 9). For a game this complex, what the search can see at the cutoff "
+    "matters more than how far or how often it looks.",
+    "<b>3. Realistic guesses of the hidden cards matter; more of them do not.</b> Dealing guesses from the real "
+    "decklist instead of placeholder cards raised MCTS from {e8p} to {e5h} against the heuristic, and inferring the "
+    "decklist cost nothing ({e8i}). But eight guesses did not beat one ({e7}). Both results fit determinization's "
+    "known weakness: each guess is searched as if it were the truth, so better guesses help, while averaging many "
+    "independent trees does not produce a plan that is robust to uncertainty {{ismcts}}.",
+    "<b>4. Limits are matchup-specific.</b> MCTS beats the Dragapult ex ({e6d}) and Iono's ({e6i}) agents but "
+    "loses to Mega Abomasnow ex ({e6a}), whose 350 HP outlasts our strongest attack. Search with a one-turn horizon "
+    "plays each turn well but cannot plan a game-long strategy against a deck it is structurally behind.",
+    "<b>Best method.</b> We choose <b>MCTS with determinization, K = 1 guess, 1 second per searched decision, c = "
+    "1, and the weighted evaluation</b> as our final agent. It is tied for strongest in direct play: it beats the "
+    "heuristic and is level with the turn planner ({e5p}). It is the agent that matched the official Lucario pilot "
+    "and beat two of the other three official agents. It also keeps improving with more time (Experiment 9), "
+    "while the planner's lookahead is fixed at one turn. The planner is the better choice only when time is very "
+    "tight: it averages about 0.15 seconds per decision against MCTS's 0.65, for similar strength in the mirror.",
 ]
 
 CONCLUSION_TEXT = [
-    "[[CONCLUSION: write after the runs]]",
+    "We designed, implemented and evaluated an agent for the Pok&eacute;mon TCG on the Kaggle competition's engine. "
+    "Starting from the PEAS description of a partially observable, stochastic, multi-agent environment, we built a "
+    "ladder of agents from a reflex heuristic to MCTS with determinization, and measured each step with thousands "
+    "of games and confidence intervals. Our final agent beats our own heuristic, plays the organizers' expert-written "
+    "Lucario pilot evenly, and beats two of the three other official agents. The experiments also show what does "
+    "and does not drive its strength: a better evaluation function helped far more than more guesses or more time.",
+    "Looking back, three things went well. Shipping placeholder versions of the shared pieces first let both of us "
+    "work in parallel, and the real dealer and evaluation dropped in with no change to the agents. Wrapping every "
+    "agent so it can never send an illegal answer meant zero replaced answers across all experiments. And measuring "
+    "everything as win rates with intervals caught real bugs (deck-outs, Energy placement) and kept us from "
+    "over-reading lucky results, as when two promising settings regressed on confirmation. What went less well was "
+    "compute: memory limited us to 14 games at a time, so the search experiments have fewer games than planned, "
+    "and the Information Set MCTS and learned-weights extensions were left for future work.",
 ]
 
 #===================== Main ====================#
