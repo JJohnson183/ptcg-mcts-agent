@@ -137,7 +137,7 @@ def play_recorded_game(agent_a, agent_b, deck_a: list[int], deck_b: list[int], a
 def play_one_game(job: tuple) -> dict:
     """Build both agents by name in a worker process, play one game and return its CSV row."""
     # 1) Seed Python's random first, so agent building and play both follow it
-    game_id, seed, agent_a_name, agent_b_name, deck_a_name, deck_b_name, settings_a, settings_b = job
+    game_id, seed, agent_a_name, agent_b_name, deck_a_name, deck_b_name, settings_a, settings_b, label_a = job
     random.seed(seed)
 
     # 2) Each agent is told the other's decklist, or the whole library when inferring it
@@ -150,7 +150,7 @@ def play_one_game(job: tuple) -> dict:
     played = play_recorded_game(agent_a, agent_b, deck_a, deck_b, a_seat_for(game_id))
     labels = {
         "game_id": game_id,
-        "agent_a": agent_a_name,
+        "agent_a": label_a or agent_a_name,  # A label keeps setting variants apart in the CSV and plot
         "agent_b": agent_b_name,
         "deck_a": deck_a_name,
         "deck_b": deck_b_name,
@@ -190,10 +190,12 @@ def print_summary(rows: list[dict], path: Path, seconds: float) -> None:
 
 def run_matchup(agent_a: str, agent_b: str, games: int, deck_a: str = "mega_lucario_ex",
                 deck_b: str = "mega_lucario_ex", settings_a: dict | None = None, settings_b: dict | None = None,
-                processes: int = max(1, multiprocessing.cpu_count() - 2), folder: str = "") -> list[dict]:
+                processes: int = max(1, multiprocessing.cpu_count() - 2), folder: str = "",
+                label_a: str = "") -> list[dict]:
     """Play games between two registry agents in a process pool, write the CSV, print the summary, return the rows.
 
-    The CSV goes in results/<folder>/, or results/ itself when folder is empty.
+    The CSV goes in results/<folder>/, or results/ itself when folder is empty. label_a, such as "mcts_k1 4 s",
+    replaces A's name in the CSV and file name, so runs of one agent with different settings plot as separate rows.
     """
     # 1) Draw a fresh seed per game, so repeat runs of a matchup don't replay the same randomness
     settings_a = settings_a or {}
@@ -201,7 +203,7 @@ def run_matchup(agent_a: str, agent_b: str, games: int, deck_a: str = "mega_luca
     jobs = []
     for game_id in range(games):
         seed = random.randrange(2**32)
-        jobs.append((game_id, seed, agent_a, agent_b, deck_a, deck_b, settings_a, settings_b))
+        jobs.append((game_id, seed, agent_a, agent_b, deck_a, deck_b, settings_a, settings_b, label_a))
 
     # 2) Play every game in the pool, one engine game per process at a time
     start = time.perf_counter()
@@ -211,7 +213,8 @@ def run_matchup(agent_a: str, agent_b: str, games: int, deck_a: str = "mega_luca
 
     # 3) Save one row per game under a timestamped name, so a new run never overwrites an old one
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    path = RESULTS_DIR / folder / f"{agent_a}_vs_{agent_b}_{stamp}.csv"
+    name_a = (label_a or agent_a).replace(" ", "-")  # No spaces in file names
+    path = RESULTS_DIR / folder / f"{name_a}_vs_{agent_b}_{stamp}.csv"
     write_rows(rows, path)
     print_summary(rows, path, seconds)
     return rows
