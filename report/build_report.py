@@ -684,9 +684,25 @@ RESULTS_TEXT = [
     "on its own. This sets a stronger bar for the search agents.",
     "<b>Experiment 4.</b> The one-turn planner beats the heuristic, {e4}: trying each option and judging where the "
     "turn ends adds strength on top of the same rules.",
-    "[[RESULTS 5 to 9: interpret after the runs]] Experiment 5: MCTS vs heuristic {e5h}; vs planner {e5p}. "
-    "Experiment 6: {e6l}; {e6d}; {e6i}; {e6a}. Experiment 7: {e7}. Experiment 8: inferred {e8i}; placeholder {e8p}. "
-    "Experiment 9: 0.25 s {e9q}; 4 s {e9f}.",
+    "<b>Experiment 5.</b> MCTS beats the heuristic, {e5h}, the same margin our earlier checks found (61.0% over 300 "
+    "games, Table 5). Against the one-turn planner, however, it wins {e5p}: with the weighted evaluation, one turn of "
+    "lookahead already captures most of what deeper search adds in the mirror match. MCTS still reaches positions "
+    "the planner cannot reason about (it models the opponent's replies instead of letting the heuristic play them), "
+    "but at 1 second per decision that does not turn into more wins.",
+    "<b>Experiment 6.</b> Against the official agents on their own decks, MCTS (always on Mega Lucario ex) wins "
+    "{e6d} against Dragapult ex and {e6i} against Iono's deck, and plays the official Lucario agent evenly in the "
+    "mirror, {e6l}, where our heuristic won only 37.3% (Experiment 3). Search therefore closes the gap between our "
+    "rules and the organizers' hand-tuned pilot. The exception is Mega Abomasnow ex, against which MCTS wins only "
+    "{e6a}. The card data suggests why: Mega Abomasnow ex has 350 HP, more than the 270 damage of Mega Lucario ex's "
+    "strongest attack, and neither side has a Weakness to exploit, so every three-prize knockout costs our deck two "
+    "attacks. A search with a one-turn horizon cannot plan around a matchup that is decided over several turns.",
+    "<b>Experiment 8.</b> The opponent model matters. With placeholder guesses (every hidden card is a basic "
+    "Energy, so the search expects an opponent who can never play a Trainer card) MCTS wins {e8p}, no longer clearly "
+    "better than the heuristic. With guesses dealt from the known decklist it wins {e5h}, and when it must infer the "
+    "deck from four candidates it wins {e8i}. Inferring cost nothing measurable; the two intervals overlap, and in "
+    "the mirror match the inferred mode's first candidate is the right deck, so it is only tested once the "
+    "opponent's cards could point to another list.",
+    "[[RESULTS 7 and 9]] Experiment 7: {e7}. Experiment 9: 0.25 s {e9q}; 4 s {e9f}.",
 ]
 
 FINDINGS_TEXT = [
