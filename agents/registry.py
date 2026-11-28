@@ -9,6 +9,7 @@ from typing import Callable
 from agents.heuristic_agent import HeuristicAgent
 from agents.mcts_agent import MCTSAgent
 from agents.planner_agent import PlannerAgent
+from agents.official import abomasnow, dragapult, iono, lucario
 from agents.random_agent import random_agent
 
 Agent = Callable[[dict], list[int]]
@@ -23,6 +24,11 @@ AGENTS: dict[str, Callable[[list[int], list[list[int]]], Agent]] = {
     "mcts_k1": lambda my_deck, opp_lists: MCTSAgent(my_deck, opp_lists, guesses=1),
     "mcts_k4": lambda my_deck, opp_lists: MCTSAgent(my_deck, opp_lists, guesses=4),
     "mcts_k8": lambda my_deck, opp_lists: MCTSAgent(my_deck, opp_lists, guesses=8),
+    # The organizers' rule-based agents: each only plays its own deck (agents/official/OFFICIAL_DECKS)
+    "official_lucario": lambda my_deck, opp_lists: lucario.agent,
+    "official_dragapult": lambda my_deck, opp_lists: dragapult.agent,
+    "official_iono": lambda my_deck, opp_lists: iono.agent,
+    "official_abomasnow": lambda my_deck, opp_lists: abomasnow.agent,
 }
 
 
