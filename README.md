@@ -57,7 +57,6 @@ Run both from the repo root, so `import cg` finds the engine folder.
 From the repo root, with the virtual environment active. Search budgets are wall-clock seconds, so run on AC power with nothing else heavy running.
 1. `python -m experiments.harness random random 1000 --folder experiment_1` (Experiment 1).
 2. `python -m experiments.run_experiments --processes 14` runs experiments 2 to 9 with the report's game counts into `results/experiment_N/` and plots each (about 4 hours on a 16 GB laptop; each MCTS process needs about 830 MB, so use fewer processes on a smaller machine).
-3. `python -m report.build_report` rebuilds `report/report.pdf` from those CSVs. It needs `pip install reportlab` (not in `requirements.txt`) and the Times New Roman and Consolas fonts from `C:\Windows\Fonts`, so it runs on Windows as written.
 
 Earlier checks and settings sweeps (report Tables 6 and 7): `python -m experiments.b_checks` and `python -m experiments.sweep`.
 
@@ -75,6 +74,6 @@ The packages are pinned in `requirements.txt` (matplotlib, pytest). The `kaggle-
 | `docs/decisions/` | One short file per settled design decision: what was decided and why |
 | `docs/course_connections.md` | How each part of the project maps to the course's AI concepts |
 | `docs/` (other) | Working notes from development (`workstream_b_plan.md`, `report_notes_b.md`) |
-| `report/` | The final report: `build_report.py` builds `report.pdf` and the companion `glossary.pdf` |
+| `report/` | The final report (`report.pdf`) and its companion glossary (`glossary.pdf`) |
 | `setup/` | Virtual environment setup |
 | `cg/` | The Kaggle engine download, not included |
