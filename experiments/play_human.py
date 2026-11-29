@@ -6,16 +6,33 @@ No clock. The bot goes through SafeAgent like in every experiment.
 Use (from the repo root):
     python -m experiments.play_human heuristic                   # you and the bot both play Mega Lucario ex
     python -m experiments.play_human mcts_k1 --deck-bot dragapult_ex --second
+    python -m experiments.play_human planner --explain --first   # the bot also shows why it chose each move
 """
 
 import argparse
 import random
 import sys
 
-from agents.human_agent import HumanAgent
+from agents.human_agent import HumanAgent, explanation_text
 from agents.registry import AGENTS, make_agent
 from experiments.harness import load_deck
+from cg.api import to_observation_class
 from ptcg.engine import SafeAgent, play_game
+
+
+class ExplainingBot:
+    """Wraps a bot and prints, after each of its decisions, the options it weighed and the one it chose."""
+
+    def __init__(self, bot, write=print):
+        self.bot = bot
+        self.write = write
+
+    def __call__(self, obs: dict) -> list[int]:
+        answer = self.bot(obs)
+        if obs.get("select") is not None:
+            text = explanation_text(to_observation_class(obs), getattr(self.bot, "last_explanation", None), answer)
+            self.write("\n[bot] " + text)
+        return answer
 
 
 def main():
@@ -27,6 +44,8 @@ def main():
     seat = parser.add_mutually_exclusive_group()
     seat.add_argument("--first", action="store_true", help="sit in seat 0")
     seat.add_argument("--second", action="store_true", help="sit in seat 1")
+    parser.add_argument("--explain", action="store_true",
+                        help="after each bot decision, print the options it weighed and why it chose one")
     args = parser.parse_args()
     # Card names like Poké Pad need UTF-8; Windows consoles and pipes may default to cp1252
     sys.stdout.reconfigure(encoding="utf-8")
@@ -35,7 +54,8 @@ def main():
     my_deck = load_deck(args.deck)
     bot_deck = load_deck(args.deck_bot)
     human = HumanAgent(my_deck)
-    bot = SafeAgent(make_agent(args.bot, bot_deck, [my_deck]))
+    bot = make_agent(args.bot, bot_deck, [my_deck])
+    bot = SafeAgent(ExplainingBot(bot) if args.explain else bot)
 
     # 2) Seat 0 or 1 at random unless chosen (the engine then decides who goes first)
     human_is_seat0 = args.first or (not args.second and random.random() < 0.5)

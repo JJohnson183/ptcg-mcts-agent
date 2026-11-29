@@ -165,6 +165,44 @@ def recap_text(observation: Observation) -> str:
                 lines.append("Game over")
     return "\n".join(lines)
 
+#===================== Bot's reasoning (think-aloud) ====================#
+
+def selection_text(observation: Observation, selection) -> str:
+    """Return a selection (a tuple of option indexes) in words, joined with "+"."""
+    options = observation.select.option
+    return " + ".join(option_text(observation, options[i]) for i in selection)
+
+
+def explanation_text(observation: Observation, explanation: dict | None, answer: list[int], top: int = 3) -> str:
+    """Return why a bot chose its answer: its top options with their values, or that a rule answered.
+
+    explanation is a planner's or MCTS agent's last_explanation: {"kind": "planner" | "mcts", "options": {...}}.
+    """
+    chosen = tuple(answer)
+    if not explanation or not explanation.get("options"):
+        return f"Bot chose: {selection_text(observation, chosen)} (rule-based answer, no search)"
+    options = explanation["options"]
+    if explanation["kind"] == "planner":
+        ranked = sorted(options, key=lambda sel: -options[sel]["mean"])
+        lines = ["Bot considered (outlook after your next turn, -1 = losing, +1 = winning):"]
+        for rank, sel in enumerate(ranked[:top], start=1):
+            value = options[sel]
+            mark = "  <- chosen" if sel == chosen else ""
+            lines.append(f"  {rank}. {selection_text(observation, sel)}: {value['mean']:+.2f} "
+                         f"over {value['guesses']} guesses of your hidden cards{mark}")
+    else:
+        total = sum(value["visits"] for value in options.values()) or 1
+        ranked = sorted(options, key=lambda sel: -options[sel]["visits"])
+        lines = [f"Bot searched {total:,} simulations (it plays the option it explored most):"]
+        for rank, sel in enumerate(ranked[:top], start=1):
+            mark = "  <- chosen" if sel == chosen else ""
+            lines.append(f"  {rank}. {selection_text(observation, sel)}: "
+                         f"{100 * options[sel]['visits'] / total:.0f}% of simulations{mark}")
+    if len(ranked) > top:
+        more = len(ranked) - top
+        lines.append(f"  ... and {more} more option{'s' if more > 1 else ''}")
+    return "\n".join(lines)
+
 #===================== Input ====================#
 
 def question_text(observation: Observation) -> str:

@@ -6,13 +6,19 @@
 #   - parse_picks: legal picks become indexes; bad input gives a message instead
 #   - HumanAgent: asks again after bad input, and a scripted human finishes a game with no illegal answers
 #   - every option the engine offers in that game is printed in words, never as a raw type number
+#   - --explain: searching bots print their top options and mark the chosen one; explaining changes no answer
+
+import random
 
 import pytest
 
 from agents.human_agent import HumanAgent, parse_picks
+from agents.planner_agent import PlannerAgent
 from agents.registry import make_agent
 from cg.api import to_observation_class
+from experiments.play_human import ExplainingBot
 from ptcg.engine import SafeAgent, play_game
+from ptcg.planner import plan, should_plan
 from tests.checks import LUCARIO, CheckedAgent
 
 
@@ -87,3 +93,48 @@ class TestHumanAgent:
         assert option_lines, "no options were printed"
         assert not [line for line in option_lines if "Option type" in line]
         assert any(line.startswith("\n======== Turn") for line in scripted.printed)
+
+
+#========== Think-aloud (play_human --explain) ==========#
+
+class TestExplanation:
+    @pytest.mark.parametrize("name", ["planner", "mcts_k1"])
+    def test_bot_explains_its_searched_choices(self, name):
+        """Verify that a searching bot prints its top options in words, marks the one it chose, and plays legally."""
+        printed = []
+        bot = CheckedAgent(ExplainingBot(make_agent(name, LUCARIO, [LUCARIO], budget_s=0.02), write=printed.append))
+        play_game(bot, SafeAgent(make_agent("random", LUCARIO, [LUCARIO])), LUCARIO, LUCARIO, True)
+        assert bot.illegal == []
+        searched = [text for text in printed if "Bot considered" in text or "Bot searched" in text]
+        assert searched, "the bot never explained a searched decision"
+        assert all("<- chosen" in text or "more option" in text for text in searched)
+        assert not [text for text in printed if "Option type" in text]
+
+    def test_rule_based_answer_is_named(self):
+        """Verify that a decision answered without search is reported as a rule-based answer."""
+        printed = []
+        bot = ExplainingBot(make_agent("heuristic", LUCARIO, [LUCARIO]), write=printed.append)
+        play_game(SafeAgent(bot), SafeAgent(make_agent("random", LUCARIO, [LUCARIO])), LUCARIO, LUCARIO, True)
+        assert printed and all("rule-based answer" in text for text in printed)
+
+    def test_explain_does_not_change_the_planners_answer(self):
+        """Verify that asking the planner to explain returns the same answer, with one value per option played."""
+        checked = []
+
+        class Compare(PlannerAgent):
+            def __call__(self, obs):
+                if obs["select"] is not None and not checked and should_plan(to_observation_class(obs).select):
+                    random.seed(7)
+                    plain = plan(obs, self.my_deck, self.opp_lists, 1, 1.0)
+                    random.seed(7)
+                    explained = {}
+                    answer = plan(obs, self.my_deck, self.opp_lists, 1, 1.0, explain=explained)
+                    checked.append((plain, answer, explained))
+                return super().__call__(obs)
+
+        play_game(SafeAgent(Compare(LUCARIO, [LUCARIO], budget_s=0.02)),
+                  SafeAgent(make_agent("random", LUCARIO, [LUCARIO])), LUCARIO, LUCARIO, True)
+        plain, answer, explained = checked[0]
+        assert plain == answer
+        assert explained["kind"] == "planner" and explained["options"]
+        assert tuple(answer) in explained["options"]

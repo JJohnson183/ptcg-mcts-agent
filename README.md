@@ -18,6 +18,7 @@ Tested on Windows 11 with Python 3.13; needs Python 3.10 or newer.
 From the repo root, with the virtual environment active:
 - `python -m experiments.harness mcts_k1 heuristic 10 --processes 2 --folder smoke` plays 10 games of our MCTS agent against the rule-based heuristic (swap in `planner` for the best method) and prints the win rate with a 95% interval.
 - `python -m experiments.play_human mcts_k1` lets you play a game against it in the terminal: it prints the board and the options in words, and you type the numbers of the options you pick.
+- Add `--explain` to see the bot think aloud: after each of its decisions it prints the options it weighed (the planner's average outlook over its guesses, or MCTS's share of simulations) and marks the one it chose, e.g. `python -m experiments.play_human planner --explain --first`.
 - `python -m experiments.replay mcts_k1 heuristic` writes a step-through replay of one game to `results/replay.html`.
 
 ## Results included in the submission zip
@@ -52,6 +53,7 @@ Run both from the repo root, so `import cg` finds the engine folder.
 - **Tests:** `pytest`. Pass/fail checks live in `tests/`.
 - **Experiments:** `python -m experiments.<script name>` (the file name without `.py`). These print numbers instead of passing or failing, since results change with the machine and with random games. Files they write go in `results/`.
 - **Run a matchup:** `python -m experiments.harness heuristic random 1000 --folder my_run` plays the games and writes one CSV row per game to `results/my_run/`. Then `python -m experiments.plot_results my_run` draws each matchup in that folder to `results/my_run/plot.png`.
+- **Presentation figures:** `python -m experiments.plot_slides` draws the slide charts (agent ladder, Experiment 6 controls, evaluation weights, what changed strength) from the result CSVs into `results/slides/`.
 
 ## Reproduce the results
 From the repo root, with the virtual environment active. Search budgets are wall-clock seconds, so run on AC power with nothing else heavy running.

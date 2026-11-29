@@ -18,11 +18,15 @@ class PlannerAgent:
         self.cutoff = cutoff
         self.mode = mode
         self.heuristic = HeuristicAgent(my_deck, opp_lists, mode=mode)
+        self.last_explanation = None  # why the last planned decision was chosen, or None if the heuristic answered
 
     def __call__(self, obs: dict) -> list[int]:
         """Return the indexes of the options to play (or our 60 cards when the engine asks for a deck)."""
+        self.last_explanation = None
         if obs["select"] is None:
             return list(self.my_deck)
         if should_plan(to_observation_class(obs).select):
-            return plan(obs, self.my_deck, self.opp_lists, self.guesses, self.budget_s, self.cutoff, self.mode)
+            self.last_explanation = {}
+            return plan(obs, self.my_deck, self.opp_lists, self.guesses, self.budget_s, self.cutoff, self.mode,
+                        self.last_explanation)
         return self.heuristic(obs)
