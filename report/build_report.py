@@ -7,7 +7,7 @@ harness existed) are typed in, with the docs they come from.
 Use (from the repo root):
     python -m report.build_report                        # results/ next to this repo
     python -m report.build_report --results ../ptcg-mcts-agent/results
-Writes report/report.pdf and report/figures/all_matchups.png.
+Writes report/report.pdf. Each experiment's own plot is in results/experiment_N/plot.png.
 """
 
 import argparse
@@ -404,6 +404,8 @@ def build(results: Results, out: Path):
                     "our hand; hand, deck and prize counts; discard piles) and a log of events since the last "
                     "decision."],
     ], [1.1, 5.4], "Table 2. PEAS description of the agent.", bold_first_col=True)
+    story.append(KeepTogether([decision_flow(), Paragraph("Figure 1. How the MCTS agent answers one decision.",
+                                                          CAPTION)]))
     h2("3.2 A ladder of agent types")
     p("The four agents follow the course's agent types {aima}. The <b>random</b> agent is the floor. The "
       "<b>heuristic</b> agent is a <b>reflex agent</b>: condition-action rules map what it sees to a score for each "
@@ -416,11 +418,10 @@ def build(results: Results, out: Path):
     p("Figure 1 shows how the MCTS agent answers a single decision. It searches only where a choice matters (the "
       "main phase of a turn, promotions, and attack or effect targets); the heuristic answers routine questions, "
       "such as which Energy to discard, instantly.")
-    story.append(KeepTogether([decision_flow(), Paragraph("Figure 1. How the MCTS agent answers one decision.",
-                                                          CAPTION)]))
 
     # ---------- 4. Implementation ----------
     h1("4. Implementation")
+    figure(FIGURES / "architecture.png", 5.6, "Figure 2. Build order and hand-offs between the two workstreams.")
     h2("4.1 Tools and architecture")
     p("Everything is written in Python 3.13 on top of the cabt engine library from the competition {kaggle}, which "
       "plays one game per process and exposes <font name='Mono' size='10'>battle_start</font>, "
@@ -437,7 +438,6 @@ def build(results: Results, out: Path):
       "evaluation function, harness) and Arriza Wibowo the agents and search (heuristic, planner, MCTS, sweeps). "
       "Placeholder versions of the dealer and evaluation were shipped first, so the search agents could be built "
       "and tested before the real ones existed; the real versions then dropped in with no change to the agents.")
-    figure(FIGURES / "architecture.png", 5.6, "Figure 2. Build order and hand-offs between the two workstreams.")
     h2("4.2 Engine wrapper and legality")
     p("Every agent, ours or the organizers', plays through a wrapper that checks each answer before it reaches the "
       "engine: indexes in range, no repeats, and a count between the minimum and maximum. If an agent gives an "
@@ -527,29 +527,27 @@ def build(results: Results, out: Path):
       "opponent's decklist, the evaluation function is the weighted one of Section 4.4, and MCTS uses K = 1 guess, "
       "1 second per searched decision and c = 1. Baseline matchups were played for 1,000 games; search matchups for "
       "100 to 400, because each MCTS game takes about a minute and each MCTS worker process needed about 830 MB, "
-      "which limited us to 14 games at a time. Table 4 lists every experiment, and Figure 3 shows them together.")
+      "which limited us to 14 games at a time. Table 4 lists every experiment.")
     table([
         ["#", "Question", "A vs B", "A's win rate (95% interval, games)"],
         ["1", "Is the harness fair?", "random vs random", t["e1"]],
         ["2", "Does the heuristic work?", "heuristic vs random", t["e2"]],
         ["3", "How good is our pilot?", "heuristic vs official Lucario agent", t["e3"]],
-        ["4", "Does one-turn planning help?", "planner vs heuristic", t["e4"]],
-        ["5", "Does deeper search help?", "MCTS vs heuristic", t["e5h"]],
+        ["4", "Does planning help?", "planner vs heuristic", t["e4"]],
+        ["5", "Does search help?", "MCTS vs heuristic", t["e5h"]],
         ["", "", "MCTS vs planner", t["e5p"]],
-        ["6", "Against the official agents", "MCTS vs official Lucario (mirror)", t["e6l"]],
-        ["", "on their own decks", "MCTS vs official Dragapult ex", t["e6d"]],
+        ["6", "Official agents", "MCTS vs official Lucario (mirror)", t["e6l"]],
+        ["", "(own decks)", "MCTS vs official Dragapult ex", t["e6d"]],
         ["", "", "MCTS vs official Iono's", t["e6i"]],
-        ["", "", "MCTS vs official Mega Abomasnow ex", t["e6a"]],
+        ["", "", "MCTS vs official Abomasnow ex", t["e6a"]],
         ["7", "Do more guesses help?", "MCTS K = 8 vs MCTS K = 1", t["e7"]],
-        ["8", "Does the opponent model matter?", "MCTS (known list) vs heuristic", t["e5h"]],
+        ["8", "Opponent model?", "MCTS (known list) vs heuristic", t["e5h"]],
         ["", "", "MCTS (inferred list) vs heuristic", t["e8i"]],
-        ["", "", "MCTS (placeholder guesses) vs heuristic", t["e8p"]],
+        ["", "", "MCTS (placeholder) vs heuristic", t["e8p"]],
         ["9", "Does more time help?", "MCTS 0.25 s vs heuristic", t["e9q"]],
         ["", "", "MCTS 1 s vs heuristic", t["e5h"]],
         ["", "", "MCTS 4 s vs heuristic", t["e9f"]],
     ], [0.3, 1.55, 2.25, 2.4], "Table 4. Experiments 1 to 9, from the harness CSVs.")
-    figure(FIGURES / "all_matchups.png", 6.4, "Figure 3. Every matchup in Table 4: the dot is A's win rate and the "
-           "band its 95% interval; the line marks 50%.")
     h2("5.2 Results by experiment")
     for paragraph in RESULTS_TEXT:
         p(paragraph.format(**t))
@@ -671,8 +669,8 @@ ABSTRACT = (
     "including matches against the organizers' official rule-based agents. "
     "<b>Findings.</b> The heuristic beats random {e2} but loses to the official Lucario agent {e3}. Search closes "
     "part of that gap: the one-turn planner beats the heuristic {e4} and MCTS beats it {e5h}. An ablation shows the "
-    "weighted evaluation function is what lets search add strength, while more guesses of the hidden cards and "
-    "more thinking time add little at our budgets. Against the organizers' official agents, MCTS plays the Lucario "
+    "weighted evaluation function is what lets search add strength, while more guesses of the hidden cards add "
+    "nothing and more thinking time adds less than the better evaluation did. Against the organizers' official agents, MCTS plays the Lucario "
     "pilot evenly ({e6ls}) and beats the Dragapult ex and Iono's agents, but loses clearly to Mega Abomasnow ex "
     "({e6as}). We select MCTS with one guess and 1 second per decision as our best agent."
 )
@@ -685,14 +683,13 @@ RESULTS_TEXT = [
     "<b>Experiment 3.</b> Against the organizers' official Lucario agent, a hand-tuned pilot of the same deck, our "
     "heuristic wins only {e3}. The official agent plans its attack for the turn (which attacker, which target, "
     "whether to switch first) and plays Trainer cards in service of that plan, where our heuristic scores each card "
-    "on its own. This sets a stronger bar for the search agents.",
+    "on its own.",
     "<b>Experiment 4.</b> The one-turn planner beats the heuristic, {e4}: trying each option and judging where the "
     "turn ends adds strength on top of the same rules.",
-    "<b>Experiment 5.</b> MCTS beats the heuristic, {e5h}, the same margin our earlier checks found (61.0% over 300 "
-    "games, Table 5). Against the one-turn planner, however, it wins {e5p}: with the weighted evaluation, one turn of "
-    "lookahead already captures most of what deeper search adds in the mirror match. MCTS still reaches positions "
-    "the planner cannot reason about (it models the opponent's replies instead of letting the heuristic play them), "
-    "but at 1 second per decision that does not turn into more wins.",
+    "<b>Experiment 5.</b> MCTS beats the heuristic, {e5h}, close to the 61.0% our earlier checks found over 300 "
+    "games (Table 5). Against the one-turn planner, however, it wins {e5p}: with the weighted evaluation, one turn of "
+    "lookahead already captures most of what deeper search adds in the mirror match. MCTS also models the "
+    "opponent's replies, but at 1 second per decision that does not turn into more wins.",
     "<b>Experiment 6.</b> Against the official agents on their own decks, MCTS (always on Mega Lucario ex) wins "
     "{e6d} against Dragapult ex and {e6i} against Iono's deck, and plays the official Lucario agent evenly in the "
     "mirror, {e6l}, where our heuristic won only 37.3% (Experiment 3). Search therefore closes the gap between our "
@@ -700,10 +697,11 @@ RESULTS_TEXT = [
     "{e6a}. The card data suggests why: Mega Abomasnow ex has 350 HP, more than the 270 damage of Mega Lucario ex's "
     "strongest attack, and neither side has a Weakness to exploit, so every three-prize knockout costs our deck two "
     "attacks. A search with a one-turn horizon cannot plan around a matchup that is decided over several turns.",
-    "<b>Experiment 8.</b> The opponent model matters. With placeholder guesses (every hidden card is a basic "
+    "<b>Experiment 8.</b> Realistic guesses help. With placeholder guesses (every hidden card is a basic "
     "Energy, so the search expects an opponent who can never play a Trainer card) MCTS wins {e8p}, no longer clearly "
-    "better than the heuristic. With guesses dealt from the known decklist it wins {e5h}, and when it must infer the "
-    "deck from four candidates it wins {e8i}. Inferring cost nothing measurable; the two intervals overlap, and in "
+    "better than the heuristic. With guesses dealt from the known decklist it wins {e5h}, clearly better, and when it "
+    "must infer the deck from four candidates it wins {e8i}. The placeholder gap is suggestive rather than "
+    "conclusive, since its interval overlaps the known-list one. Inferring cost nothing measurable, and in "
     "the mirror match the inferred mode's first candidate is the right deck, so it is only tested once the "
     "opponent's cards could point to another list.",
     "<b>Experiment 7.</b> Eight guesses of the hidden cards do not beat one: MCTS with K = 8 wins {e7} against "
@@ -712,8 +710,8 @@ RESULTS_TEXT = [
     "information instead of finding one plan that is robust to not knowing the cards. The settings sweeps agree "
     "(Table 6): more guesses at most break even.",
     "<b>Experiment 9.</b> Strength grows slowly with thinking time. Against the heuristic, MCTS wins {e9q} at 0.25 "
-    "seconds per decision, {e5h} at 1 second and {e9f} at 4 seconds. A sixteen-fold increase in time buys a few "
-    "points at most, and the neighbouring intervals overlap. The search is limited less by how many iterations it "
+    "seconds per decision, {e5h} at 1 second and {e9f} at 4 seconds. The 0.25 s and 1 s rows are level, and a "
+    "sixteen-fold increase in time buys about seven points, with overlapping intervals. The search is limited less by how many iterations it "
     "runs than by what its one-turn horizon and evaluation function can see.",
 ]
 
@@ -726,11 +724,12 @@ FINDINGS_TEXT = [
     "it as a guide inside a search turns the same knowledge into a stronger player.",
     "<b>2. The evaluation function is the main lever.</b> Swapping the prize-only evaluation for the weighted one, "
     "with nothing else changed, lifted the planner from 50.5% to 60.0% and MCTS from 55.5% to 63.5% against the "
-    "heuristic (Table 5), larger gains than any search setting produced (Table 6) and larger than a sixteen-fold "
-    "increase in thinking time (Experiment 9). For a game this complex, what the search can see at the cutoff "
+    "heuristic (Table 5), larger gains than any search setting produced (Table 6) and at least as large as a "
+    "sixteen-fold increase in thinking time (Experiment 9). For a game this complex, what the search can see at the cutoff "
     "matters more than how far or how often it looks.",
-    "<b>3. Realistic guesses of the hidden cards matter; more of them do not.</b> Dealing guesses from the real "
-    "decklist instead of placeholder cards raised MCTS from {e8p} to {e5h} against the heuristic, and inferring the "
+    "<b>3. Realistic guesses of the hidden cards help; more of them do not.</b> Dealing guesses from the real "
+    "decklist instead of placeholder cards raised MCTS from {e8p}, no better than the heuristic, to {e5h}, clearly "
+    "better, and inferring the "
     "decklist cost nothing ({e8is}). But eight guesses did not beat one ({e7s}). Both results fit determinization's "
     "known weakness: each guess is searched as if it were the truth, so better guesses help, while averaging many "
     "independent trees does not produce a plan that is robust to uncertainty {{ismcts}}.",
@@ -763,30 +762,12 @@ CONCLUSION_TEXT = [
 
 #===================== Main ====================#
 
-def summary_figure(results_dir: Path, out: Path):
-    """Draw every experiment's matchups in one plot with the harness's plotting code."""
-    from experiments.plot_results import matchup_totals, plot_matchups, read_rows, run_order
-    paths = []
-    for number in range(1, 10):
-        folder = results_dir / f"experiment_{number}"
-        # Experiments 8 and 9 hold copies of Experiment 5's default row; count those games once
-        paths += [path for path in run_order(list(folder.glob("*.csv")))
-                  if not (number in (8, 9) and path.name.startswith("mcts_k1_vs_heuristic_"))]
-    if paths:
-        plot_matchups(matchup_totals(read_rows(paths)), out, "All matchups (A's win rate against B)")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", default="results", help="folder holding experiment_1 ... experiment_9")
-    parser.add_argument("--no-figure", action="store_true", help="skip redrawing the summary figure")
     args = parser.parse_args()
-    results_dir = Path(args.results)
-    FIGURES.mkdir(exist_ok=True)
-    if not args.no_figure:
-        summary_figure(results_dir, FIGURES / "all_matchups.png")
     out = HERE / "report.pdf"
-    build(Results(results_dir), out)
+    build(Results(Path(args.results)), out)
     print(f"wrote {out}")
 
 
