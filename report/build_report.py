@@ -356,7 +356,7 @@ def build(results: Results, out: Path):
     # ---------- 1. Introduction ----------
     h1("1. Introduction")
     p("The Pok&eacute;mon Trading Card Game (TCG) is a two-player card game. The rules needed to read this report "
-      "fit in one paragraph (Appendix A defines every term). Each player brings a 60-card deck and sets aside six "
+      "fit in one paragraph (a glossary of every term ships with the code as report/glossary.pdf). Each player brings a 60-card deck and sets aside six "
       "face-down <b>prize cards</b>. Each side has one <b>Active</b> Pok&eacute;mon, the only one that attacks and "
       "can be attacked, and up to five reserve Pok&eacute;mon on the <b>Bench</b>. A Pok&eacute;mon has hit points "
       "(<b>HP</b>); when damage reaches its HP it is <b>knocked out</b>, its owner promotes a Benched Pok&eacute;mon "
@@ -582,8 +582,9 @@ def build(results: Results, out: Path):
       "opponent's decklist, the evaluation function is the weighted one of Section 4.4, and MCTS uses K = 1 guess, "
       "1 second per searched decision and c = 1. Baseline matchups were played for 1,000 games; search matchups for "
       "100 to 400, because each MCTS game takes about a minute and each MCTS worker process needed about 830 MB, "
-      "which limited us to 14 games at a time. Search matchups with 200 or more games were run in two or "
-      "more batches and pooled (per-batch rates differed by at most 13 points); the last 200 games of MCTS and "
+      "which limited us to 14 games at a time. Some search matchups (Experiments 5 to 7, the 4 s run "
+      "and MCTS against the official agents) were run in two or three batches and pooled (per-batch rates "
+      "differed by at most 13 points); the last 200 games of MCTS and "
       "the planner against Mega Abomasnow ex were added after a first comparison, to check the gap between them. Table 4 lists every experiment.")
     table([
         ["#", "Question", "A vs B", "A's win rate (95% interval, games)"],
@@ -702,7 +703,6 @@ def build(results: Results, out: Path):
     h1("References")
     for number, key in enumerate(cited, start=1):
         story.append(Paragraph(f"[{number}]&nbsp;&nbsp;{REFERENCES[key]}", REF))
-    glossary()
     unused = [key for key in REFERENCES if key not in cited]
     if unused:
         raise ValueError(f"references never cited: {unused}")
@@ -720,7 +720,7 @@ def build(results: Results, out: Path):
                             bottomMargin=inch, title="Pokemon TCG Monte Carlo Tree Search Agent", author=AUTHORS)
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
-#===================== Appendix A: glossary ====================#
+#===================== Glossary (separate PDF, report/glossary.pdf) ====================#
 
 GLOSSARY_AI = [
     ["Agent, PEAS", "An agent maps what it perceives to actions. PEAS (Performance measure, Environment, Actuators, "
@@ -832,25 +832,33 @@ GLOSSARY_FORMULAS = [
 ]
 
 
-def glossary():
-    """Appendix A: AI terms, game terms and formulas, each as a two-column table."""
-    story.append(PageBreak())
-    h1("Appendix A. Glossary")
-    p("Supplementary material, not part of the main text. Definitions of the AI concepts, game terms and "
-      "formulas used in the report, for readers who have not "
-      "played the Pok&eacute;mon TCG.", SMALL)
+def build_glossary(out: Path):
+    """Write the glossary companion PDF: AI terms, game terms and formulas, each as a two-column table.
+
+    Run after build(), so citation numbers match the report's reference list."""
+    story.clear()
+    story.append(Paragraph(f"Glossary: {TITLE_TEXT}", TITLE))
+    story.append(Paragraph(f"{GROUP} &middot; {AUTHORS}", CENTER))
+    p("A companion to the report, for readers who have not played the Pok&eacute;mon TCG: the AI concepts, game "
+      "terms and formulas it uses. Section, table and reference numbers refer to the report.", SMALL)
     table([["Term", "Meaning"]] + GLOSSARY_AI, [1.6, 4.9], "Table A1. AI concepts.", bold_first_col=True,
           split=True)
     table([["Term", "Meaning"]] + GLOSSARY_GAME, [1.6, 4.9], "Table A2. Game terms.", bold_first_col=True,
           split=True)
     table([["Formula", "Definition"]] + GLOSSARY_FORMULAS, [1.6, 4.9], "Table A3. Formulas and scores.",
           bold_first_col=True, split=True)
+    doc = SimpleDocTemplate(str(out), pagesize=letter, leftMargin=inch, rightMargin=inch, topMargin=inch,
+                            bottomMargin=inch, title="Glossary: Pokemon TCG Monte Carlo Tree Search Agent",
+                            author=AUTHORS)
+    doc.build(story)
 
 #===================== Text that depends on results ====================#
 
 ABSTRACT = (
     "<b>Problem.</b> The Pok&eacute;mon Trading Card Game is partially observable, stochastic and has a large, "
-    "irregular branching factor, which rules out plain game-tree search. Our hypothesis is that Monte Carlo Tree "
+    "irregular branching factor, which rules out plain game-tree search. The competition's engine, however, can "
+    "simulate the game exactly once the hidden cards are guessed, which makes sampling-based search possible. "
+    "Our hypothesis is that Monte Carlo Tree "
     "Search (MCTS) over sampled guesses of the hidden cards, guided by a hand-written heuristic, plays stronger "
     "than the heuristic alone. "
     "<b>Methods.</b> On the Kaggle competition's rules engine we built a ladder of agents for one fixed deck, Mega "
@@ -927,7 +935,7 @@ FINDINGS_TEXT = [
     "hand-set weights. In the ablation (Table 6) a better evaluation function added a suggestive 8 to 10 points "
     "(p = 0.06 and 0.10), comparable to a sixteen-fold increase in thinking time (Experiment 9), while more guesses added nothing.",
     "<b>3. More guesses of the hidden cards do not help determinization.</b> Eight guesses did not beat one "
-    "({e7s}), and placeholder guesses cost a suggestive but not significant 6 points (Experiment 8). Each guess is "
+    "({e7s}), and placeholder guesses scored 6 points lower, within noise (p = 0.28, Experiment 8). Each guess is "
     "searched as if it were the truth, so splitting the budget across more guesses only makes each tree shallower; "
     "a method that shares one tree across guesses, such as ISMCTS {{ismcts}}, is the natural fix.",
     "{BEST}",
@@ -973,6 +981,8 @@ def main():
     out = HERE / "report.pdf"
     build(Results(Path(args.results)), out)
     print(f"wrote {out}")
+    build_glossary(HERE / "glossary.pdf")
+    print(f"wrote {HERE / 'glossary.pdf'}")
 
 
 if __name__ == "__main__":
