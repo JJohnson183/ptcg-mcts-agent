@@ -40,3 +40,23 @@ Folders appear when their first file is added.
 | `docs/decisions/` | One short file per settled decision: what was decided and why. Its README has the template |
 | `setup/` | Virtual environment setup |
 | `cg/` | The Kaggle engine download, not committed |
+| `report/` | The final report: `build_report.py` builds `report.pdf` from the experiment CSVs |
+
+## Agents
+Every agent is picked by name (`agents/registry.py`) in the harness, the experiments and the human play loop.
+
+| Name | What it is |
+|---|---|
+| `random` | Picks legal options at random (the floor) |
+| `heuristic` | Rule-based reflex agent: scores every option with fixed priorities, simulates its own attack |
+| `planner` | One-turn flat Monte Carlo: plays each option on 4 guesses of the hidden cards, scores the end of the opponent's next turn |
+| `mcts_k1`, `mcts_k4`, `mcts_k8` | MCTS with determinization: 1, 4 or 8 guesses, PUCT with the heuristic as prior, 1 s per searched decision |
+| `official_lucario`, `official_dragapult`, `official_iono`, `official_abomasnow` | The competition organizers' sample rule-based agents, each for its own deck (`agents/official/`) |
+
+## Reproduce the results
+From the repo root, with the venv active and plugged in:
+1. `python -m experiments.harness random random 1000 --folder experiment_1` (Experiment 1).
+2. `python -m experiments.run_experiments --processes 14` runs experiments 2 to 9 into `results/experiment_N/` and plots each (about 2.5 hours on a 16 GB laptop; each MCTS process needs about 830 MB, so don't use more processes than memory allows).
+3. `python -m report.build_report` rebuilds `report/report.pdf` from those CSVs (needs `reportlab`, which is not in `requirements.txt`: `pip install reportlab`).
+
+Earlier B checks and settings sweeps: `python -m experiments.b_checks` and `python -m experiments.sweep` (see `docs/decisions/2026-11-27-mcts-sweeps.md`).
