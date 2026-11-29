@@ -12,9 +12,9 @@ Tested on Windows 11 with Python 3.13; needs Python 3.10 or newer.
    3. Check it: `python -c "import cg; print(cg.__file__)"` from the repo root prints a path inside `cg/`.
 2. From the repo root, make the virtual environment and install the packages: `python setup/setup_venv.py`.
 3. Activate it: `.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on Mac or Linux.
-4. Check it works: `pytest` runs about 200 tests in under a minute.
+4. Check it works: `pytest` runs more than 200 tests in under a minute.
 
-## Quick start (about 2 minutes)
+## Quick start (about 5 minutes)
 From the repo root, with the virtual environment active:
 - `python -m experiments.harness mcts_k1 heuristic 10 --processes 2 --folder smoke` plays 10 games of our MCTS agent against the rule-based heuristic (swap in `planner` for the best method) and prints the win rate with a 95% interval.
 - `python -m experiments.play_human mcts_k1` lets you play a game against it in the terminal: it prints the board and the options in words, and you type the numbers of the options you pick.

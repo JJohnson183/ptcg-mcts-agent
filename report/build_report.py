@@ -262,7 +262,7 @@ def decision_flow() -> Drawing:
     boxes = [
         (0.0, 1.2, "Observation", "what we can see"),
         (1.35, 1.2, "Worth searching?", "main phase or a target"),
-        (2.7, 1.2, "Dealer: K guesses", "hidden cards from decklists"),
+        (2.7, 1.2, "Dealer: K guesses", "from the decklists"),
         (4.05, 1.2, "One tree per guess", "PUCT, heuristic prior"),
         (5.4, 1.2, "Most visits", "summed over trees"),
         (1.35, 0.1, "Heuristic answers", "everything else, instantly"),
@@ -582,9 +582,9 @@ def build(results: Results, out: Path):
       "opponent's decklist, the evaluation function is the weighted one of Section 4.4, and MCTS uses K = 1 guess, "
       "1 second per searched decision and c = 1. Baseline matchups were played for 1,000 games; search matchups for "
       "100 to 400, because each MCTS game takes about a minute and each MCTS worker process needed about 830 MB, "
-      "which limited us to 14 games at a time. Search matchups with 200 or more games were run in two "
-      "batches a day apart (the second planned in advance to narrow the intervals) and pooled; per-batch rates "
-      "differed by at most 13 points. Table 4 lists every experiment.")
+      "which limited us to 14 games at a time. Search matchups with 200 or more games were run in two or "
+      "more batches and pooled (per-batch rates differed by at most 13 points); the last 200 games of MCTS and "
+      "the planner against Mega Abomasnow ex were added after a first comparison, to check the gap between them. Table 4 lists every experiment.")
     table([
         ["#", "Question", "A vs B", "A's win rate (95% interval, games)"],
         ["1", "Is the harness fair?", "random vs random", t["e1"]],
@@ -598,11 +598,11 @@ def build(results: Results, out: Path):
         ["", "", "MCTS vs official Iono's", t["e6i"]],
         ["", "", "MCTS vs official Abomasnow ex", t["e6a"]],
         ["7", "Do more guesses help?", "MCTS K = 8 vs MCTS K = 1", t["e7"]],
-        ["8", "Opponent model?", "MCTS (known list) vs heuristic", t["e5h"]],
+        ["8", "Opponent model?", "MCTS (known list) vs heuristic (Exp. 5 games)", t["e5h"]],
         ["", "", "MCTS (inferred list) vs heuristic", t["e8i"]],
         ["", "", "MCTS (placeholder) vs heuristic", t["e8p"]],
         ["9", "Does more time help?", "MCTS 0.25 s vs heuristic", t["e9q"]],
-        ["", "", "MCTS 1 s vs heuristic", t["e5h"]],
+        ["", "", "MCTS 1 s vs heuristic (Exp. 5 games)", t["e5h"]],
         ["", "", "MCTS 4 s vs heuristic", t["e9f"]],
     ], [0.3, 1.55, 2.25, 2.4], "Table 4. Experiments 1 to 9, from the harness CSVs (Lucario mirror unless noted).",
        split=True)
@@ -634,7 +634,8 @@ def build(results: Results, out: Path):
         ["MCTS, leaf scored without playout", "100", "51.0% (41.3% to 60.6%)", "58.0% (48.2% to 67.2%)"],
         ["MCTS K = 8 vs MCTS K = 1", "100", "46.0% (36.6% to 55.7%)", "46.0% (36.6% to 55.7%)"],
     ], [2.35, 0.75, 1.7, 1.7], "Table 6. Prize-lead evaluation against the weighted evaluation (checks run before "
-       "the harness, Lucario mirror, real dealer; K = 4 has 100 games prize-only, 300 weighted).")
+       "the harness, Lucario mirror, real dealer; K = 4 has 100 games prize-only, 300 weighted; the two K = 8 rows "
+       "are separate runs that happened to give the same result).")
     p("With the prize lead alone, the planner was no better than the heuristic: most turns end with prizes "
       "unchanged, so most options tied and the planner fell back to the heuristic's order. With the weighted "
       "evaluation it wins 60% (+9.5 points, p = 0.06). MCTS gained +8 points (p = 0.10), less, because its tree "
@@ -835,7 +836,8 @@ def glossary():
     """Appendix A: AI terms, game terms and formulas, each as a two-column table."""
     story.append(PageBreak())
     h1("Appendix A. Glossary")
-    p("Definitions of the AI concepts, game terms and formulas used in the report, for readers who have not "
+    p("Supplementary material, not part of the main text. Definitions of the AI concepts, game terms and "
+      "formulas used in the report, for readers who have not "
       "played the Pok&eacute;mon TCG.", SMALL)
     table([["Term", "Meaning"]] + GLOSSARY_AI, [1.6, 4.9], "Table A1. AI concepts.", bold_first_col=True,
           split=True)
@@ -862,9 +864,10 @@ ABSTRACT = (
     "agents beat the heuristic, each winning {e4} against it, and draw level with the organizers' Lucario agent "
     "(planner {cpls}, MCTS {e6ls}), but MCTS does not beat the planner ({e5ps}). Control matchups against the "
     "other decks show that search helps against some decks but not all, and that the planner is never weaker "
-    "than MCTS (7 points ahead against Mega Abomasnow ex, p = 0.03). More guesses of the hidden cards added nothing; a "
-    "better evaluation function and more thinking time each added 7 to 10 points. We select the one-turn planner "
-    "as our best method: at least as strong as MCTS in every matchup, at about a third of the time."
+    "than MCTS (7 points ahead against Mega Abomasnow ex, p = 0.03, suggestive with four decks compared). More "
+    "guesses of the hidden cards added nothing; a better evaluation function and more thinking time each added a "
+    "suggestive but not significant 7 to 10 points (p = 0.06 to 0.12). We select the one-turn planner as our "
+    "best method: never weaker than MCTS in any matchup, and simpler."
 )
 
 RESULTS_TEXT = [
@@ -886,8 +889,8 @@ RESULTS_TEXT = [
     "against the four official agents on their own decks. Comparing each column with our heuristic separates what "
     "search adds from what the deck matchup gives. In the mirror, both search agents lift the heuristic's {chls} "
     "to a level match with the official agent (planner {cpls}, MCTS {e6ls}). Against Iono's deck both gain 16 to "
-    "18 points over the heuristic (p &lt; 0.001). Against Dragapult ex all our agents score 64% to 66%: that "
-    "result is the deck matchup, which the official Lucario agent also wins, not search. Against Mega Abomasnow "
+    "18 points over the heuristic (p &lt; 0.001). Against Dragapult ex all our agents score 64% to 66%: some decks "
+    "beat others whoever plays them, and that result is the deck matchup, which the official Lucario agent also wins, not search. Against Mega Abomasnow "
     "ex the planner gains 11 points over the heuristic ({cpas}, p &lt; 0.001) and MCTS only 3 ({e6as}, p = 0.22). "
     "The 7-point gap between them (p = 0.03) held up when we doubled both to 400 games, but with four decks "
     "compared it is suggestive rather than conclusive. The official Lucario agent does at least as well as ours "
@@ -921,8 +924,8 @@ FINDINGS_TEXT = [
     "<b>2. A search is only as good as its models.</b> Against other decks, search helped against Iono's deck, "
     "the planner also against Mega Abomasnow ex, and neither against Dragapult ex, while the official Lucario "
     "agent did better than ours against two decks (Table 5). Our search simulates every opponent with a heuristic written for Lucario, and scores positions with "
-    "hand-set weights. In the ablation (Table 6) a better evaluation function added 8 to 10 points (p = 0.06 and "
-    "0.10), comparable to a sixteen-fold increase in thinking time (Experiment 9), while more guesses added nothing.",
+    "hand-set weights. In the ablation (Table 6) a better evaluation function added a suggestive 8 to 10 points "
+    "(p = 0.06 and 0.10), comparable to a sixteen-fold increase in thinking time (Experiment 9), while more guesses added nothing.",
     "<b>3. More guesses of the hidden cards do not help determinization.</b> Eight guesses did not beat one "
     "({e7s}), and placeholder guesses cost a suggestive but not significant 6 points (Experiment 8). Each guess is "
     "searched as if it were the truth, so splitting the budget across more guesses only makes each tree shallower; "
@@ -937,8 +940,10 @@ BEST = (
     "never worse than MCTS: they tie head to head ({e5ps}) and in the mirror, and against the four official "
     "agents the planner is level or ahead everywhere, most against Mega Abomasnow ex ({cpas} against {e6as}, "
     "p = 0.03; pooled over all four, +4.3 points, p = 0.054). Neither gap is conclusive, so the tie-breaker is "
-    "cost. The planner averages about 0.15 to "
-    "0.27 seconds per decision against MCTS's 0.65. MCTS remains the more extensible design: it was the only "
+    "the consistent direction of Table 5 plus simplicity: no tree, one engine handle per guess instead of one per "
+    "node, and less memory per game. Cost alone does not decide it: the planner averages 0.15 to 0.27 seconds "
+    "per decision against MCTS's 0.65 at its default budget, but MCTS at 0.25 s (0.17 s per decision) was as "
+    "strong against the heuristic (Experiment 9). MCTS remains the more extensible design: it was the only "
     "agent whose strength we saw rise with more time (64.5% at 4 s, not significant), and its tree is what ISMCTS "
     "and a deck-aware opponent model would build on. At our budgets, though, the simpler search wins."
 )
@@ -949,7 +954,7 @@ CONCLUSION_TEXT = [
     "ladder of agents from a reflex heuristic to MCTS with determinization, and measured each step with 100 to "
     "1,000 games per matchup and confidence intervals. Both search agents beat our own heuristic and play the "
     "organizers' Lucario agent to a level match in the mirror, and the simpler one-turn planner proved at least "
-    "as strong as MCTS at about a third of the cost, so it is our best method. Control matchups showed where search "
+    "as strong as MCTS and simpler, so it is our best method. Control matchups showed where search "
     "stops helping: against other decks, both searches are held back by an opponent model written for one deck.",
     "Looking back, three things went well. Writing placeholder versions of the shared pieces first let both of us "
     "work in parallel. Wrapping every agent so it can never send an illegal answer meant zero replaced answers "
