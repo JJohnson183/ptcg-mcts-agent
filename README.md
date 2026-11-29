@@ -1,7 +1,7 @@
 # ptcg-mcts-agent
 A Monte Carlo Tree Search agent for full 60-card Pokémon TCG games on the Kaggle cabt engine.
 
-**Team AJ** (Arriza Wibowo, Jordan Johnson), CS 5820 Artificial Intelligence, final project (Option B). The submitted report is [`report/report.pdf`](report/report.pdf); its Appendix A is a glossary of the game and AI terms. The core agent we built and studied is MCTS (`mcts_k1`); the report's best method is the one-turn planner (`planner`), which proved as strong at about a third of the time.
+**Team AJ** (Arriza Wibowo, Jordan Johnson), CS 5820 Artificial Intelligence, final project (Option B). The submitted report is [`report/report.pdf`](report/report.pdf); [`report/glossary.pdf`](report/glossary.pdf) is a companion glossary of the game and AI terms and formulas. The core agent we built and studied is MCTS (`mcts_k1`); the report's best method is the one-turn planner (`planner`), which proved at least as strong and is simpler.
 
 ## Setup
 Tested on Windows 11 with Python 3.13; needs Python 3.10 or newer.
@@ -12,9 +12,9 @@ Tested on Windows 11 with Python 3.13; needs Python 3.10 or newer.
    3. Check it: `python -c "import cg; print(cg.__file__)"` from the repo root prints a path inside `cg/`.
 2. From the repo root, make the virtual environment and install the packages: `python setup/setup_venv.py`.
 3. Activate it: `.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on Mac or Linux.
-4. Check it works: `pytest` runs about 200 tests in under a minute.
+4. Check it works: `pytest` runs more than 200 tests in under a minute.
 
-## Quick start (about 2 minutes)
+## Quick start (about 5 minutes)
 From the repo root, with the virtual environment active:
 - `python -m experiments.harness mcts_k1 heuristic 10 --processes 2 --folder smoke` plays 10 games of our MCTS agent against the rule-based heuristic (swap in `planner` for the best method) and prints the win rate with a 95% interval.
 - `python -m experiments.play_human mcts_k1` lets you play a game against it in the terminal: it prints the board and the options in words, and you type the numbers of the options you pick.
@@ -33,7 +33,7 @@ The zip includes `results/experiment_1` to `results/experiment_9`: one CSV row p
 | Experiment 8 | `experiment_8` | placeholder and inferred runs, plus copies of Experiment 5's two MCTS-vs-heuristic files (the "known decklist" row) |
 | Experiment 9 | `experiment_9` | 0.25 s and 4 s runs, plus the same copies (the 1 s row) |
 
-Search matchups with 200 or more games were played in two batches a day apart and pooled; the file names carry the date. Tables 6 and 7 of the report (the evaluation ablation and the settings sweeps) come from earlier checks, documented in `docs/decisions/2026-11-27-mcts-sweeps.md`.
+Some search matchups were played in two or three batches and pooled; the file names carry the date and time. Tables 6 and 7 of the report (the evaluation ablation and the settings sweeps) come from earlier checks, documented in `docs/decisions/2026-11-27-mcts-sweeps.md`.
 
 ## Agents
 Every agent is picked by name (`agents/registry.py`) in the harness, the experiments and the human play loop.
@@ -75,6 +75,6 @@ The packages are pinned in `requirements.txt` (matplotlib, pytest). The `kaggle-
 | `docs/decisions/` | One short file per settled design decision: what was decided and why |
 | `docs/course_connections.md` | How each part of the project maps to the course's AI concepts |
 | `docs/` (other) | Working notes from development (`workstream_b_plan.md`, `report_notes_b.md`) |
-| `report/` | The final report: `build_report.py` builds `report.pdf` |
+| `report/` | The final report: `build_report.py` builds `report.pdf` and the companion `glossary.pdf` |
 | `setup/` | Virtual environment setup |
 | `cg/` | The Kaggle engine download, not included |
