@@ -1,12 +1,12 @@
 """Runs experiments 2 to 9 through the harness, one results folder per experiment, then plots each folder.
 
 Experiment 1 (random vs random, is the harness fair?) was run first, on its own. Experiment 10 (learned
-weights) is optional and not run. Game counts follow the master plan where time allowed: 1,000 games for
-fast baseline matchups (2, 3), 400 for the planner (4), and 100 to 200 for MCTS matchups: 20 MCTS processes ran
-this 16 GB laptop out of memory, so search runs use 14 processes and the counts were cut to finish before the
-deadline (about +-10 to +-7 points at a 95% interval).
+weights) is optional and not run. Game counts are the report's: 1,000 games for fast rule-based matchups, 200 to
+400 for the planner and MCTS (about +-7 to +-5 points at a 95% interval). 20 MCTS processes ran this 16 GB laptop
+out of memory, so search runs use 14 processes. For the report, matchups of 200 or more search games were played in
+two batches a day apart and pooled; one run of this script plays the same totals in one go.
 
-Use (from the repo root, plugged in; about 2.5 hours for every experiment on 14 processes):
+Use (from the repo root, on AC power; about 4 hours for every experiment on 14 processes):
     python -m experiments.run_experiments              # every experiment, in the order below
     python -m experiments.run_experiments --only 2 4   # some experiments
     python -m experiments.run_experiments --plot-only  # redraw the plots from the CSVs already saved
@@ -38,22 +38,32 @@ EXPERIMENTS = {
         ("planner", "heuristic", 400, {}),
     ]),
     5: ("Experiment 5: does deeper search help?", [
-        ("mcts_k1", "heuristic", 200, {}),
+        ("mcts_k1", "heuristic", 400, {}),
         ("mcts_k1", "planner", 200, {}),
     ]),
+    # Experiment 6 also plays controls: the same official agents against our heuristic and planner and against the
+    # official Lucario agent, so a win can be credited to search or to the deck matchup
     6: ("Experiment 6: MCTS against the official agents on their own decks", [
-        ("mcts_k1", name, 100, {"deck_b": deck}) for name, deck in OFFICIAL_DECKS.items()
+        # Mega Abomasnow ex has 400 search games: 200 more of MCTS and the planner confirmed the gap between them
+        ("mcts_k1", name, 400 if name == "official_abomasnow" else 200, {"deck_b": deck})
+        for name, deck in OFFICIAL_DECKS.items()
+    ] + [
+        (agent, name, 1000, {"deck_b": deck}) for name, deck in OFFICIAL_DECKS.items() if name != "official_lucario"
+        for agent in ("official_lucario", "heuristic")
+    ] + [
+        ("planner", name, 400 if name == "official_abomasnow" else 200, {"deck_b": deck})
+        for name, deck in OFFICIAL_DECKS.items()
     ]),
     8: ("Experiment 8: does the opponent model matter?", [
         ("mcts_k1", "heuristic", 100, {"settings_a": {"mode": "placeholder"}, "label_a": "mcts_k1 placeholder"}),
         ("mcts_k1", "heuristic", 100, {"settings_a": {"mode": "inferred"}, "label_a": "mcts_k1 inferred"}),
     ]),
     7: ("Experiment 7: does reasoning about hidden cards help?", [
-        ("mcts_k8", "mcts_k1", 100, {}),
+        ("mcts_k8", "mcts_k1", 200, {}),
     ]),
     9: ("Experiment 9: how does strength scale with time?", [
         ("mcts_k1", "heuristic", 200, {"settings_a": {"budget_s": 0.25}, "label_a": "mcts_k1 0.25 s"}),
-        ("mcts_k1", "heuristic", 100, {"settings_a": {"budget_s": 4.0}, "label_a": "mcts_k1 4 s"}),
+        ("mcts_k1", "heuristic", 200, {"settings_a": {"budget_s": 4.0}, "label_a": "mcts_k1 4 s"}),
     ]),
 }
 
