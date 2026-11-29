@@ -25,9 +25,11 @@ class MCTSAgent:
         self.mode = mode  # make_guess's opponent model: known, inferred or placeholder
         self.heuristic = HeuristicAgent(my_deck, opp_lists, mode=mode)
         self.stats = {}  # searches and iterations, for measuring speed
+        self.last_explanation = None  # why the last searched decision was chosen, or None if the heuristic answered
 
     def __call__(self, obs: dict) -> list[int]:
         """Return the indexes of the options to play (or our 60 cards when the engine asks for a deck)."""
+        self.last_explanation = None
         if obs["select"] is None:
             return list(self.my_deck)
         select = to_observation_class(obs).select
@@ -35,10 +37,13 @@ class MCTSAgent:
             return self.heuristic(obs)
 
         # 1) Search; 2) fall back to the planner (main phase) or the heuristic if the search found nothing
+        self.last_explanation = {}
         answer = choose(obs, self.my_deck, self.opp_lists, self.guesses, self.budget_s,
-                        self.c, self.cutoff, self.leaf, self.stats, self.mode)
+                        self.c, self.cutoff, self.leaf, self.stats, self.mode, self.last_explanation)
         if answer is not None:
             return answer
         if should_plan(select):
-            return plan(obs, self.my_deck, self.opp_lists, 1, self.budget_s, self.cutoff, self.mode)
+            return plan(obs, self.my_deck, self.opp_lists, 1, self.budget_s, self.cutoff, self.mode,
+                        self.last_explanation)
+        self.last_explanation = None
         return self.heuristic(obs)

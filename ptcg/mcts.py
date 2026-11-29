@@ -212,8 +212,10 @@ def should_search(select) -> bool:
 
 def choose(obs: dict, my_deck: list[int], opp_lists: list[list[int]], guesses: int = 1, budget_s: float = 1.0,
            c: float = 1.0, cutoff: str = "opp_turn", leaf: str = "playout", stats: dict | None = None,
-           mode: str = "known") -> list[int] | None:
-    """Return the selection with the most root visits summed over K determinized trees, or None if nothing was visited."""
+           mode: str = "known", explain: dict | None = None) -> list[int] | None:
+    """Return the selection with the most root visits summed over K determinized trees, or None if nothing was visited.
+
+    explain, if given, is filled with each root selection's visits and prior, for showing why."""
     observation = to_observation_class(obs)
     root_player = observation.current.yourIndex
     last_turn = stop_turn(observation, cutoff)
@@ -242,6 +244,10 @@ def choose(obs: dict, my_deck: list[int], opp_lists: list[list[int]], guesses: i
     if stats is not None:
         stats["iterations"] = stats.get("iterations", 0) + iterations
         stats["searches"] = stats.get("searches", 0) + 1
+    if explain is not None:
+        explain.clear()
+        explain.update({"kind": "mcts", "iterations": iterations, "options": {
+            sel: {"visits": visits[sel], "prior": priors.get(sel, 0.0)} for sel in visits}})
     if not visits:
         return None
 

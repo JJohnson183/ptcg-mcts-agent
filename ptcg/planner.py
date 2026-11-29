@@ -26,8 +26,11 @@ def should_plan(select) -> bool:
 
 
 def plan(obs: dict, my_deck: list[int], opp_lists: list[list[int]],
-         guesses: int = 4, budget_s: float = 1.0, cutoff: str = "opp_turn", mode: str = "known") -> list[int]:
-    """Return the main-phase option ([index]) with the best average Eval at the cutoff over K guesses."""
+         guesses: int = 4, budget_s: float = 1.0, cutoff: str = "opp_turn", mode: str = "known",
+         explain: dict | None = None) -> list[int]:
+    """Return the main-phase option ([index]) with the best average Eval at the cutoff over K guesses.
+
+    explain, if given, is filled with each played option's average Eval and number of guesses, for showing why."""
     # 1) Heuristic scores break ties and order the options
     observation = to_observation_class(obs)
     me = observation.current.yourIndex
@@ -54,4 +57,8 @@ def plan(obs: dict, my_deck: list[int], opp_lists: list[list[int]],
     def value(i: int) -> float:
         mean = totals[i] / counts[i] if counts[i] else -2.0
         return mean + TIE_BREAK * prior[i]
+    if explain is not None:
+        explain.clear()
+        explain.update({"kind": "planner", "options": {
+            (i,): {"mean": totals[i] / counts[i], "guesses": counts[i]} for i in options if counts[i]}})
     return [max(range(len(prior)), key=value)]
