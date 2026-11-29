@@ -367,7 +367,7 @@ def build(results: Results, out: Path):
       "stronger stages, and the Active can <b>retreat</b> (swap with a Benched one) by discarding Energy. A player "
       "wins by taking all six prizes, by leaving the opponent with no Pok&eacute;mon in play, or when the opponent "
       "cannot draw at the start of their turn. A deck is named after its main Pok&eacute;mon (ours is "
-      "<b>Mega Lucario ex</b>), and two agents playing the same deck is a <b>mirror match</b>. One turn is a "
+      "<b>Mega Lucario ex</b>), except <b>Iono's</b>, named after the game character whose Pok&eacute;mon it uses, and two agents playing the same deck is a <b>mirror match</b>. One turn is a "
       "sequence of many small decisions: what to Bench, where to attach Energy, which Trainers to play with which "
       "targets, whether to retreat, and how to attack.")
     p("The game is hard for an AI for three reasons that the course framework names directly {aima}. It is "
@@ -382,8 +382,8 @@ def build(results: Results, out: Path):
       "cards are guessed, the engine is an exact simulator of the game, the ingredient that makes Monte Carlo Tree Search (MCTS) possible "
       "{browne}. Our deck is Mega Lucario ex, one of the competition's four starter decks.")
     p("We designed, implemented and evaluated a ladder of four agents, each built on the one below it, so that each "
-      "step up the ladder is a measurable result: a <b>random</b> agent; a <b>rule-based heuristic</b> (a model-based "
-      "reflex agent); a <b>one-turn planner</b> that tries every option on a few sampled guesses of the hidden cards "
+      "step up the ladder is a measurable result: a <b>random</b> agent; a <b>rule-based heuristic</b> (a simple "
+      "reflex agent with a one-step lookahead check on attacks); a <b>one-turn planner</b> that tries every option on a few sampled guesses of the hidden cards "
       "and scores the position after the opponent's reply turn (flat Monte Carlo); and our core agent, <b>MCTS with determinization</b>, which samples complete guesses of the hidden "
       "cards from real decklists and searches each guess with the heuristic as a guide "
       "{ensemble, ismcts}; our MCTS searches one guess per decision. The main question is whether search adds playing strength on top of hand-written "
@@ -398,7 +398,8 @@ def build(results: Results, out: Path):
     p("At every decision the engine gives the agent an observation and a list of legal options, and the agent "
       "returns the indexes of the options it picks (between a minimum and a maximum count that the engine states). "
       "The task is to choose these answers so as to win full games of Pok&eacute;mon TCG with the Mega Lucario ex "
-      "deck. The agent must answer every one of about 100 to 150 decisions per game, legally, within the "
+      "deck. A game has about 140 decisions between both players, about 70 of them ours; the agent must answer each "
+      "one legally, within the "
       "competition's limit of 10 minutes of thinking per player per game.")
     h2("2.2 Environment properties")
     table([
@@ -458,8 +459,8 @@ def build(results: Results, out: Path):
                                                           CAPTION)]))
     h2("3.2 A ladder of agent types")
     p("The four agents follow the course's agent types {aima}. The <b>random</b> agent is the floor. The "
-      "<b>heuristic</b> agent is a <b>model-based reflex agent</b>: condition-action rules map the current state to a "
-      "score for each option, and its only use of the game model is simulating its own attack one step ahead. The <b>turn planner</b> and <b>MCTS</b> are "
+      "<b>heuristic</b> agent is a <b>simple reflex agent</b>: condition-action rules map the current percept to a "
+      "score for each option, with one addition, a one-step lookahead check that simulates its own attack. The <b>turn planner</b> and <b>MCTS</b> are "
       "<b>utility-based agents</b>: they simulate the consequences of each option with the engine and choose the one "
       "whose outcome the evaluation function rates highest. Each agent reuses the one below it: the planner and "
       "MCTS use the heuristic both to play out simulated turns and, for MCTS, as a prior over which moves to try "
@@ -725,9 +726,9 @@ def build(results: Results, out: Path):
 GLOSSARY_AI = [
     ["Agent, PEAS", "An agent maps what it perceives to actions. PEAS (Performance measure, Environment, Actuators, "
      "Sensors) is the course's template for specifying the task an agent faces (Table 2)."],
-    ["Simple / model-based reflex agent", "A reflex agent chooses with condition-action rules on the current percept. "
-     "A model-based one also keeps state or uses a model of the world; our heuristic uses the engine to simulate its "
-     "own attack, so it is model-based."],
+    ["Simple / model-based reflex agent", "A simple reflex agent chooses with condition-action rules on the current "
+     "percept; a model-based one also keeps internal state about what it cannot see. Our heuristic is a simple "
+     "reflex agent with a one-step lookahead check that simulates its own attack."],
     ["Utility-based agent", "Chooses the action whose predicted outcome scores highest under a utility (here, "
      "evaluation) function. Our planner and MCTS are utility-based."],
     ["Environment properties", "Partially observable (hidden information), stochastic (chance), multi-agent, "
@@ -871,15 +872,17 @@ ABSTRACT = (
     "<b>Findings.</b> The heuristic beats random {e2} but loses to the organizers' Lucario agent {e3}. Both search "
     "agents beat the heuristic, each winning {e4} against it, and draw level with the organizers' Lucario agent "
     "(planner {cpls}, MCTS {e6ls}), but MCTS does not beat the planner ({e5ps}). Control matchups against the "
-    "other decks show that search helps against some decks but not all, and that the planner is never weaker "
-    "than MCTS (7 points ahead against Mega Abomasnow ex, p = 0.03, suggestive with four decks compared). More "
-    "guesses of the hidden cards added nothing; a better evaluation function and more thinking time each added a "
-    "suggestive but not significant 7 to 10 points (p = 0.06 to 0.12). We select the one-turn planner as our "
-    "best method: never weaker than MCTS in any matchup, and simpler."
+    "other decks show that search helps against some decks but not all, and that the planner is never behind "
+    "MCTS in any matchup's point estimate (pooled +4.3 points, p = 0.054; 7 points against Mega Abomasnow ex, "
+    "p = 0.03, suggestive with four decks compared). More "
+    "guesses of the hidden cards added nothing; a better evaluation function added a suggestive "
+    "8 to 9.5 points (p = 0.06 and 0.10) and sixteen times more thinking time 6.5 points over 1 s (p = 0.12), none "
+    "significant. We select the one-turn planner as our "
+    "best method: never behind MCTS in any matchup's point estimate, and simpler."
 )
 
 RESULTS_TEXT = [
-    "<b>Experiment 1</b> (run by Jordan Johnson) checks the harness: random against random wins {e1}, an interval "
+    "<b>Experiment 1</b> checks the harness: random against random wins {e1}, an interval "
     "containing 50%. Because identical agents alternate seats, this mainly checks the bookkeeping; the seat "
     "effect shows separately, as the player moving first won {seat0} of these games.",
     "<b>Experiment 2.</b> The heuristic wins {e2} against random, above our proposal's target of 80%.",
@@ -891,8 +894,7 @@ RESULTS_TEXT = [
     "position after the opponent's reply adds strength on top of the same rules.",
     "<b>Experiment 5.</b> MCTS beats the heuristic, {e5h}. Against the planner, however, it wins {e5p}, a tie. Both "
     "stop at the same horizon, the end of the opponent's next turn; MCTS also searches the choices inside that "
-    "window, including the opponent's replies, instead of letting the heuristic make them, but at 1 second per "
-    "decision this does not turn into more wins.",
+    "window, including the opponent's replies, but at 1 second per decision this does not turn into more wins.",
     "<b>Experiment 6.</b> Table 5 shows each of our agents, and the organizers' Lucario agent as a reference, "
     "against the four official agents on their own decks. Comparing each column with our heuristic separates what "
     "search adds from what the deck matchup gives. In the mirror, both search agents lift the heuristic's {chls} "
@@ -910,7 +912,7 @@ RESULTS_TEXT = [
     "<b>Experiment 7.</b> Eight guesses of the hidden cards do not beat one: MCTS with K = 8 wins {e7} against "
     "MCTS with K = 1. The simplest reason is the budget: with a fixed second, each of the eight trees gets an eighth "
     "of the iterations. Averaging the trees also cannot fix strategy fusion, since every tree still assumes its "
-    "own guess is the truth. The settings sweeps agree (Table 7): more guesses at most break even.",
+    "own guess is the truth. The sweeps agree (Table 7).",
     "<b>Experiment 8.</b> With placeholder guesses (every hidden card is a basic Energy, so the search expects an "
     "opponent who can never play a Trainer card) MCTS wins {e8p}, no longer clearly better than the heuristic. With "
     "guesses dealt from the known decklist it wins {e5h}, clearly better. The 6-point gap suggests realistic "
@@ -932,8 +934,9 @@ FINDINGS_TEXT = [
     "<b>2. A search is only as good as its models.</b> Against other decks, search helped against Iono's deck, "
     "the planner also against Mega Abomasnow ex, and neither against Dragapult ex, while the official Lucario "
     "agent did better than ours against two decks (Table 5). Our search simulates every opponent with a heuristic written for Lucario, and scores positions with "
-    "hand-set weights. In the ablation (Table 6) a better evaluation function added a suggestive 8 to 10 points "
-    "(p = 0.06 and 0.10), comparable to a sixteen-fold increase in thinking time (Experiment 9), while more guesses added nothing.",
+    "hand-set weights. In the ablation (Table 6) a better evaluation function added a suggestive 8 to 9.5 points "
+    "(p = 0.06 and 0.10), similar in size to the 6.5 points from 4 s over 1 s of thinking time (p = 0.12, "
+    "Experiment 9), while more guesses added nothing.",
     "<b>3. More guesses of the hidden cards do not help determinization.</b> Eight guesses did not beat one "
     "({e7s}), and placeholder guesses scored 6 points lower, within noise (p = 0.28, Experiment 8). Each guess is "
     "searched as if it were the truth, so splitting the budget across more guesses only makes each tree shallower; "
@@ -944,16 +947,15 @@ FINDINGS_TEXT = [
 BEST = (
     "<b>Best method.</b> We choose the <b>one-turn planner</b> (flat Monte Carlo over K = 4 guesses of the "
     "hidden cards, the heuristic playing out to the end of the opponent's next turn, scored by the weighted "
-    "evaluation) as our best method. Our selection rule is measured strength first, then cost. On strength it is "
-    "never worse than MCTS: they tie head to head ({e5ps}) and in the mirror, and against the four official "
+    "evaluation) as our best method. Our selection rule is measured strength first, then simplicity. On "
+    "strength it is never behind MCTS in any point estimate, though every interval overlaps: they tie head to head ({e5ps}) and in the mirror, and against the four official "
     "agents the planner is level or ahead everywhere, most against Mega Abomasnow ex ({cpas} against {e6as}, "
     "p = 0.03; pooled over all four, +4.3 points, p = 0.054). Neither gap is conclusive, so the tie-breaker is "
     "the consistent direction of Table 5 plus simplicity: no tree, one engine handle per guess instead of one per "
     "node, and less memory per game. Cost alone does not decide it: the planner averages 0.15 to 0.27 seconds "
     "per decision against MCTS's 0.65 at its default budget, but MCTS at 0.25 s (0.17 s per decision) was as "
-    "strong against the heuristic (Experiment 9). MCTS remains the more extensible design: it was the only "
-    "agent whose strength we saw rise with more time (64.5% at 4 s, not significant), and its tree is what ISMCTS "
-    "and a deck-aware opponent model would build on. At our budgets, though, the simpler search wins."
+    "strong against the heuristic (Experiment 9). MCTS remains the more extensible design, the base "
+    "for ISMCTS and a deck-aware opponent model; at our budgets, though, the simpler search wins."
 )
 
 CONCLUSION_TEXT = [
@@ -968,8 +970,8 @@ CONCLUSION_TEXT = [
     "work in parallel. Wrapping every agent so it can never send an illegal answer meant zero replaced answers "
     "across all experiments. And measuring everything as win rates with intervals caught real bugs (deck-outs, "
     "Energy placement), kept us from over-reading lucky results, and, through the controls, corrected our first "
-    "reading of Experiment 6. What went less well was compute: memory limited us to 14 games at a time, so the "
-    "search experiments have fewer games than planned, and ISMCTS and learned weights were left for future work.",
+    "reading of Experiment 6. What went less well was compute, which capped our game "
+    "counts and left ISMCTS and learned weights for future work.",
 ]
 
 #===================== Main ====================#
